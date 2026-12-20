@@ -1,5 +1,6 @@
 import { manifestSchema, packageId, type Manifest } from "../core/manifest";
 import { z } from "zod";
+import { deviceInfo, type DeviceInfo } from "../lighting/mapping";
 
 export const fileURL = (id: string, name: string) =>
   "/api/packages/" + id + "/files/" + name;
@@ -12,6 +13,7 @@ export type Selection = {
   manifest: Manifest;
   track: Uint8Array;
   warning: string;
+  device?: DeviceInfo;
 };
 async function probe(m: Manifest) {
   const video = document.createElement("video");
@@ -50,7 +52,11 @@ async function probe(m: Manifest) {
 }
 export async function selectPackage(failed: Set<string>): Promise<Selection> {
   const state = z
-    .object({ choices: z.array(packageId).max(3), warning: z.string() })
+    .object({
+      choices: z.array(packageId).max(3),
+      warning: z.string(),
+      device: deviceInfo.optional(),
+    })
     .parse(await (await get("/api/player")).json());
   let warning = state.warning;
   for (const id of state.choices) {
@@ -72,6 +78,7 @@ export async function selectPackage(failed: Set<string>): Promise<Selection> {
       });
       return {
         manifest,
+        device: state.device,
         track,
         warning: failed.size
           ? "Playback failed. Restored the previous package."

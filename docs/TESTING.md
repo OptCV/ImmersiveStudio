@@ -70,6 +70,15 @@ Run `bun run check` for fast checks. With port 5173 free, run `bun run test:brow
 3. Check media range bytes and error responses, signed timing, seek and wrap, pause, fullscreen exit, kiosk fallback timing without video callbacks, lost lighting and continuous video. Repeated service launches remove the transfer, reject damaged payloads and bad frame timing, and restore the previous ID after a missing active package. With no valid package the operator gets a recovery view and the kiosk remains black.
 4. Inspect `proofs/player-{review,offer,kiosk,narrow,corners,reversed}.png`. Labels and the simulated wall must disappear from the audience view. Check the wire strip reverses while all four test edges remain correctly placed. The walkthrough exercises travel, transport delay, failure, recovery, pause and stop. HTTP checks cover exclusive sessions, bad settings, stale epochs and stop. This is software simulation only.
 
+## M5 software verification
+
+Run the suites serially. Free TCP 5173 and 5174 and loopback UDP 4048. No LAN destination or equipment is required.
+
+1. `bun run test:transport` includes a local UDP receiver independent of the sender. Six frames of 1,001 synthetic pixels must reconstruct exactly with payload sizes 1440, 1440 and 123, byte offsets 0, 1440 and 2880, sequence wrap and only the last push. Check invalid addresses, byte limits and write failure. These cases also run in `check`.
+2. `bun run test:player` exercises both launch modes with disposable data and UDP confined to 127.0.0.1. It checks no traffic before arming, rejected ownership and settings, stale requests, actual package RGB at frame 183, idle blackout, expiry, stop, injected send failure and fullscreen S. Inspect `proofs/player-ddp.png`. This is loopback evidence only.
+3. `bun run test:browser` includes the frame 120 walkthrough. Inspect `proofs/viewer-left.png` and `proofs/viewer-right.png`. Check opaque coverage, fixed base, isolated subject and wordmark, highlight within the mask, independent proximity response and exact RGBA reset. `bun run test:delivery` compares the three original source files and the video, RGB, poster and approval sheet from independent builds with and without viewer input. Manifest IDs differ by design.
+4. Repeat setup in a clean source tree with `bun install --frozen-lockfile`, `bun run doctor`, `bun run check`, and the browser and Player smoke checks. Include the other media and rendering checks above for a software release. Keep any tool, installation or field limitations in [the handoff](../STATUS.md).
+
 ## Field pilot F01
 
 After the software checks, arrange an authorized installation test. Keep a separate dated record with display model, OS/browser, controller firmware, strip arrangement, chosen ceiling and measured timing. Keep private addresses and credentials out of shared records.

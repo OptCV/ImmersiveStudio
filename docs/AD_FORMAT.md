@@ -100,3 +100,7 @@ The exact reader is [manifest.ts](../src/core/manifest.ts). It requires zero `fi
 ## Installation profile
 
 Use [virtual-100](../examples/profiles/virtual-100.json) and [reversed-200](../examples/profiles/reversed-200.json). Both are simulation-only. The profile is local. Its `version` is a positive integer independent of the campaign version. Validate four positive edge counts, zero-based slot, direction of 1 or −1, finite three-channel gains, cap from 0 to 1 and signed millisecond compensation. Use the [lighting rules](LIGHTING.md) for physical mapping. A real profile adds a trusted operator-configured destination outside the campaign and requires explicit arming.
+
+### DDP profile
+
+The optional [version 1 example](../examples/profiles/loopback.json) uses `transport: "ddp"` and exactly one `destination`. Only 127.0.0.1 or literal RFC 1918 IPv4 addresses with a final octet from 1 to 254 are accepted. The operator must confirm unicast for the actual subnet. UDP port 4048 is fixed. No DNS, port, arm flag or channel reordering field is accepted. Configure the controller for RGB input. Each edge takes 1–1024 LEDs, gains are 0–4, and compensation is an integer from −2000 to 2000 ms. Use an ID starting with a lowercase letter, followed by lowercase letters, digits or hyphens, 64 characters maximum. This is a separate local file. Existing simulator profiles, sources and playback packages need no migration.

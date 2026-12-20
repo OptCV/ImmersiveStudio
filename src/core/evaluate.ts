@@ -2,13 +2,21 @@ import type { Asset, Element, Role } from "./schema";
 import { type Project, sample } from "./project";
 import { envelope, normalize, smooth } from "./time";
 import { cinematic } from "../lighting/cinematic";
+import { z } from "zod";
 
 export type Inspection = {
   hidden?: readonly Role[];
   solo?: Role;
   hiddenIds?: readonly string[];
+  viewer?: ViewerInput;
 };
-export type ViewerInput = { present: boolean; x: number; proximity: number };
+const unit = z.number().min(0).max(1);
+const viewerSchema = z.strictObject({
+  present: z.boolean(),
+  x: unit,
+  proximity: unit,
+});
+export type ViewerInput = z.infer<typeof viewerSchema>;
 
 function dust(
   seed: number,
@@ -43,6 +51,8 @@ export type Operation = {
     asset: Extract<Asset, { generator?: "perfumeBottle" | undefined }>;
   };
   particles?: ReturnType<typeof dust>;
+  backdropShift?: number;
+  viewerGlint?: boolean;
   opacity: number;
   progress: number;
   color?: string;
@@ -56,6 +66,9 @@ export function evaluate(
   const { campaign, assets, layers, lighting } = project;
   const frame = normalize(requested, campaign);
   const { hidden = [], solo, hiddenIds = [] } = inspection;
+  const viewer = inspection.viewer && viewerSchema.parse(inspection.viewer);
+  const lateral = viewer?.present ? viewer.x * 2 - 1 : 0;
+  const proximity = viewer?.present ? viewer.proximity : 0;
   const enabled = (el: Element) =>
     el.visible &&
     el.start <= frame &&
@@ -94,6 +107,8 @@ export function evaluate(
     }
     if (element.kind === "asset") {
       op.asset = assets.get(element.assetId);
+      if (lateral && op.asset?.generator === "stoneStage")
+        op.backdropShift = -lateral * Math.min(0.04, op.asset.overscan);
       if (op.asset?.generator === "goldDust") {
         const front = element.plane === "front";
         op.particles = dust(
@@ -103,9 +118,16 @@ export function evaluate(
           front,
           frame / campaign.frameCount,
         );
+        if (lateral)
+          for (const mote of op.particles)
+            mote.x += lateral * (front ? 0.07 : -0.016);
       }
     }
     if ("colorSlot" in element) op.color = campaign.palette[element.colorSlot];
+    if (lateral && element.kind === "glint") {
+      op.viewerGlint = true;
+      op.progress = Math.min(1, Math.max(0, op.progress + 0.16 * lateral));
+    }
     if (element.kind === "trail" && peak !== undefined) {
       op.opacity *= envelope(
         frame,
@@ -120,7 +142,13 @@ export function evaluate(
   const on =
     !hidden.includes(lighting.role) && (!solo || solo === lighting.role);
   const rgb = on
-    ? cinematic(lighting, campaign.markers, frame)
+    ? cinematic(
+        lighting,
+        campaign.markers,
+        frame,
+        undefined,
+        1 + 0.24 * proximity,
+      )
     : new Uint8Array(lighting.layout.reduce((a, b) => a + b) * 3);
   return { frame, operations, rgb };
 }

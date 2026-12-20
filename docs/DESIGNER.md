@@ -15,6 +15,12 @@ Use approved static PNG, JPEG or WebP images. Products need transparent PNG or W
 
 Maximum input is 12 MiB, 16 million pixels and 8192 pixels per side. The workstation stores the original unchanged and creates a PNG up to 2048 pixels per side. Browser imports record the source filename as a note. Keep licenses with your source materials. Use a brief for custom credits. Failed imports leave the active composition open.
 
+## Try a simulated viewer
+
+In the layered Golden Hour source, enter **120** in Frame and press Enter. In **Layers**, choose **Simulate viewer**. With the video paused, move **Position** from left to right. The generated background moves against the viewer, dust moves at two depths and the reflection stays on the glass. The stone base, bottle and type remain anchored. Replacement background images stay fixed.
+
+In **Wall**, raise **Proximity** to brighten the draft halo. Switch to **Clean** to inspect the artwork independently. Choose **Reset viewer** to return to the authored frame without seeking. **Reset preview** also clears other inspection changes and returns to the marker. Viewer input is temporary, consumes no camera or microphone data and cannot change a saved revision, export or installed Player.
+
 ## Review and recover
 
 - Inspect 0, 120, 165, 180, 255 and the wrap from 359 to 0. At 120 solo the product and the effects separately. At 180 turn off environmental lighting. Check that the trail stays on screen. **Clean** hides wall spill and diagnostic zones.

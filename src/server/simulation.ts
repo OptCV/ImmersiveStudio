@@ -5,21 +5,41 @@ import { packageId } from "../core/manifest";
 import { Simulator, update } from "../devices/simulator";
 import { within, read } from "./files";
 import type { Installation } from "./installation";
+import type { Device } from "../devices/ddp";
 
-export function simulation(install: Installation, origin: string) {
+export function simulation(
+  install: Installation,
+  origin: string,
+  device?: Device,
+) {
   const api = new Hono();
   let session:
     | { token: string; id: string; receiver: Simulator; expires: number }
     | undefined;
+  let lit = false;
   function stop() {
-    session?.receiver.stop();
+    if (!session) return;
+    session.receiver.stop();
     session = undefined;
+    lit = false;
+    try {
+      device?.blackout();
+    } catch {
+      console.warn("DDP blackout failed. Check controller fallback.");
+    }
   }
   const watchdog = setInterval(() => {
     if (!session) return;
     const now = performance.now();
     if (now >= session.expires || install.active !== session.id) stop();
-    else session.receiver.output(now);
+    else if (!session.receiver.output(now).some(Boolean) && lit) {
+      lit = false;
+      try {
+        device?.blackout();
+      } catch {
+        stop();
+      }
+    }
   }, 250);
   watchdog.unref();
   api.use("*", async (c, next) => {
@@ -31,11 +51,19 @@ export function simulation(install: Installation, origin: string) {
       return c.text("Open Player locally", 403);
     await next();
   });
-  api.post("/start", async (c) => {
-    const { id } = z.strictObject({ id: packageId }).parse(await c.req.json());
+  api.post(device ? "/arm" : "/start", async (c) => {
+    const body = await c.req.json();
+    const { id } = device
+      ? z
+          .strictObject({
+            id: packageId,
+            instance: z.literal(device.info.instance),
+          })
+          .parse(body)
+      : z.strictObject({ id: packageId }).parse(body);
     const manifest = install.choices.get(id);
     if (!manifest || id !== install.active || session)
-      return c.text("Simulator unavailable", 409);
+      return c.text("Output unavailable", 409);
     const bytes = read(
       within(install.root, id),
       "lighting.rgb",
@@ -49,7 +77,7 @@ export function simulation(install: Installation, origin: string) {
     session = {
       token: crypto.randomUUID(),
       id,
-      receiver: new Simulator(manifest, bytes),
+      receiver: new Simulator(manifest, bytes, device?.info.profile),
       expires: performance.now() + 5000,
     };
     return c.json({ token: session.token });
@@ -78,6 +106,15 @@ export function simulation(install: Installation, origin: string) {
       performance.now(),
     );
     if (!result) return c.text("Stale frame", 409);
+    if (device) {
+      try {
+        device.send(result.bytes);
+        lit = result.bytes.some(Boolean);
+      } catch {
+        stop();
+        return c.text("DDP unavailable. Check controller fallback.", 503);
+      }
+    }
     session.expires = performance.now() + 5000;
     return new Response(result.bytes.slice(), {
       headers: {
@@ -89,9 +126,14 @@ export function simulation(install: Installation, origin: string) {
   });
   return {
     api,
+    get armed() {
+      return !!device && !!session;
+    },
+    stop,
     close() {
       clearInterval(watchdog);
       stop();
+      device?.close();
     },
   };
 }

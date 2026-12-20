@@ -61,7 +61,9 @@ Wire order is the received RGB buffer. Wiring dots map those bytes back to front
 
 ## Transport boundaries
 
-Use simulation until the hardware task. A local Bun adapter may send unicast DDP to a configured WLED controller on UDP port 4048. WLED does not act on optional DDP timecodes, so schedule output at the sender. Implement packet sizing, channel-byte offsets, correct ordering, sequence and final push using the published specification. Verify multipart reassembly with an independently checked local receiver. Do not infer real delivery from a successful socket write.
+The opt-in Bun adapter uses [DDP v1](https://www.3waylabs.com/ddp/) over unicast UDP 4048. Each packet has a ten-byte header, RGB8 type 0x0b, destination ID 1 and up to 1440 payload bytes. Write channel offsets and lengths big-endian. Sequence advances per packet from 1 to 15 and wraps to 1. Push only on the last chunk. [WLED ignores optional timecodes](https://kno.wled.ge/interfaces/ddp/), so the sender follows the same media samples as simulation. A successful socket write cannot confirm delivery.
+
+The local profile fixes the destination, mapping and ceiling. The server validates and maps each sample, checks the byte limit again before transmission and never queues old packets for retry. Idle, stop, package switch, ownership expiry and orderly shutdown attempt blackout. A failed send releases the session. The operator must verify a controller-side dark fallback for lost datagrams and abrupt shutdown. See [operator instructions](OPERATOR.md#optional-ddp-and-calibration).
 
 Direct binary WebSocket output to a compatible WLED build is an optional experiment. Avoid maintaining two network adapters unless the deployment calls for it. Verify firmware and browser constraints on the target system. Keep the optional path out of the MVP acceptance criteria.
 

@@ -7,29 +7,38 @@ type Layout = Lighting["layout"];
 const gain = z.number().min(0).max(4);
 const edge = z.int().min(1).max(1024);
 export const compensation = z.int().min(-2000).max(2000);
-export const profileSchema = z
-  .strictObject({
-    version: z.literal(1),
-    id: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/),
-    transport: z.literal("simulator"),
-    edgeCounts: z.tuple([edge, edge, edge, edge]),
-    physicalZeroSlot: z.int().nonnegative(),
-    direction: z.union([z.literal(-1), z.literal(1)]),
-    brightnessCap: z.number().min(0).max(1),
-    gains: z.tuple([gain, gain, gain]),
-    offsetMs: compensation,
-  })
-  .refine(
-    (p) => p.physicalZeroSlot < total(p.edgeCounts),
-    "LED zero is outside the layout",
-  );
-export type Profile = z.infer<typeof profileSchema>;
+const mapping = {
+  version: z.literal(1),
+  id: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/),
+  edgeCounts: z.tuple([edge, edge, edge, edge]),
+  physicalZeroSlot: z.int().nonnegative(),
+  direction: z.union([z.literal(-1), z.literal(1)]),
+  brightnessCap: z.number().min(0).max(1),
+  gains: z.tuple([gain, gain, gain]),
+  offsetMs: compensation,
+};
+const profileFor = <T extends "simulator" | "ddp">(transport: T) =>
+  z
+    .strictObject({ ...mapping, transport: z.literal(transport) })
+    .refine(
+      (p) => p.physicalZeroSlot < total(p.edgeCounts),
+      "LED zero is outside the layout",
+    );
+export const profileSchema = profileFor("simulator");
+export const ddpProfile = profileFor("ddp");
+export const deviceInfo = z.strictObject({
+  profile: ddpProfile,
+  loopback: z.boolean(),
+  instance: z.uuid(),
+});
+export type DeviceInfo = z.infer<typeof deviceInfo>;
+export type Profile = z.infer<typeof profileSchema> | DeviceInfo["profile"];
 export const profiles = [
   profileSchema.parse(normal),
   profileSchema.parse(reversed),
 ];
 export const settings = z.strictObject({
-  profile: z.enum(["virtual-100", "reversed-200"]),
+  profile: z.enum(["virtual-100", "reversed-200", "device"]),
   brightness: z.number().min(0).max(1),
   offsetMs: compensation,
   pattern: z.enum(["track", "corners", "travel"]),

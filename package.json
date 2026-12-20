@@ -9,6 +9,7 @@
     "build:player": "bun build src/player/review.tsx --target=browser --production --outdir=player-dist && bun build src/server/player.ts --target=bun --minify --outdir=player-dist",
     "play-ad": "bun player-dist/player.js",
     "test:player": "bun run build:player && bun test ./tests/player.integration.ts",
+    "test:transport": "bun test tests/ddp.test.ts tests/simulator.test.ts",
     "doctor": "bun src/server/doctor.ts",
     "validate-ad": "bun src/server/cli.ts validate",
     "create-ad": "bun src/server/cli.ts create",

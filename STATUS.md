@@ -4,13 +4,13 @@ This is the single working handoff. Edit it as work progresses. Keep the task ID
 
 ## Resume here
 
-- **Stage** · M5, installation software and reuse proof. M1 through M4 verified.
-- **Active task** · None.
-- **Next action** · Begin T10 by writing a loopback-only DDP receiver test that reconstructs a long synthetic strip and checks channel order, offsets, sequence and final push per [TESTING.md](docs/TESTING.md).
-- **Current evidence** · 46 fast tests, ten Studio browser checks, full render, media, delivery and standalone Player suites passed. See M4 below.
+- **Stage** · M1–M5 software verified. F01 field pilot deferred. See [software readiness](docs/READINESS.md).
+- **Active task** · None. No eligible software task remains.
+- **Next action** · Once a configured installation, observer and explicit authorization are available, start [F01](docs/TESTING.md#field-pilot-f01) by recording the display, controller firmware, strip arrangement and installer-approved ceiling before arming.
+- **Current evidence** · 50 fast tests, eleven Studio browser cases, full render, media, delivery, transport and standalone Player suites passed. See M5 below.
 - **Last working launch** · `bun run demo` at http://127.0.0.1:5173 or build with `bun run build:player` and run `bun run play-ad ./workspace/exports/ad-b9640eec57214be1aae1b5d8094480c6/package --simulate` at http://127.0.0.1:5174. See [README](README.md) to export on another workstation. Both services stopped.
 - **Open blockers** · None for software. Physical output and the field pilot remain unverified.
-- **Output mode** · Simulation. Any physical verification needs separate evidence.
+- **Output mode** · Simulation for normal launches. DDP verified on 127.0.0.1 only. No hardware or Windows startup changes.
 
 ## Task register
 
@@ -27,11 +27,23 @@ Use `queued`, `active`, `blocked`, `verified` or `deferred`. Mark verified only 
 | T07 | Lighting compiler, package and proofs | verified | Fresh export passed inspect-ad and matched the four M3 outputs below. |
 | T08 | Offline browser player and media clock | verified | bun test tests/player.test.ts and bun run test:player passed against the four-member M3 reference in a standalone installation. See docs/OPERATOR.md. |
 | T09 | Profiles, calibration and simulated transport | verified | tests/simulator.test.ts and browser/player.ts via test:player. Both profiles, slow and failed receiver, recovery and stop passed. |
-| T10 | Local WLED adapter and loopback tests | queued | — |
-| T11 | Simulated viewer and software release checks | queued | — |
+| T10 | Local WLED adapter and loopback tests | verified | Loopback only. bun test tests/ddp.test.ts tests/simulator.test.ts passed eight cases. bun run test:player passed 77 assertions with the M3 package, including expiry, blackout, failure and Edge fullscreen stop. |
+| T11 | Simulated viewer and software release checks | verified | Frame 120 in tests/scene.test.ts and browser/studio.spec.ts, exact export comparison in browser/full-delivery.spec.ts, clean setup and docs/READINESS.md. |
 | F01 | On-site hardware and business-day pilot | deferred | Requires a configured installation and authorization |
 
-## Last session · M4 verified, 2026-12-20
+## Last session · M5 verified, 2026-12-20
+
+- Reconciliation · Started clean on `milestone-4` at `49121c2`. M4 was committed between sessions. Reproduced the prior Player and simulator tests (7 cases, 91 assertions), validated AUREL and inspected the existing M3 package. M5 changes remain uncommitted. Original examples, previous deliveries, saved projects, dependencies and lockfile are unchanged.
+- T10 · `bun run test:transport` passed eight cases and 190 assertions. An independent UDP receiver reconstructed six 3,003-byte frames at 127.0.0.1:4048, with successive channel offsets 0, 1440 and 2880, sequence wrap and final push. Explicit `--ddp` uses a private device.json and an additional arm action. Normal launches use `--simulate`. See D18 and the [calibration guide](docs/OPERATOR.md#optional-ddp-and-calibration).
+- Player · `bun run test:player` passed 77 assertions plus the Edge walkthroughs using both a fresh build and the prior M3 fixture. Checked disarmed startup, profile validation, second-client refusal, stale messages, sampled track at frame 183, idle and expiry blackout, stop and injected send failure. Inspected `proofs/player-ddp.png`. Fullscreen S stopped output with video still playing. Traffic confined to loopback.
+- T11 · `bun test tests/scene.test.ts` passed 24 cases. The frame 120 browser test detected one alpha-1 pixel outside the fitted bottle. Masking displaced glints at preview resolution resolved it with zero tolerance (D19). Inspected `proofs/viewer-left.png` and `proofs/viewer-right.png`. Verified solid coverage, fixed stone and branding, opposite dust travel, proximity response and exact artwork and halo reset.
+- Checks · `bun run doctor`, `bun run validate-ad ./examples/aurel`, `bun run inspect-ad ./workspace/exports/ad-b9640eec57214be1aae1b5d8094480c6/package`, `bun run check` (strict TypeScript, 50 tests, 679 assertions and both builds), `bun run test:browser` (11 cases, all 360 positions observed), `bun run test:render` (360 captures) and `bun run test:media` (2 cases, 61 assertions) passed.
+- Delivery · The new baseline test initially assumed the Playwright worker inherited STUDIO_WORKSPACE. Switched to its isolated test output path. `bun run test:delivery` passed independent builds with and without viewer input, exact source and payload comparison, playback and both flattened fits. Compared the fresh baseline with M3 separately. Video, RGB, poster, approval sheet and source sheet all matched byte for byte. The test output directory is disposable.
+- Clean setup · Windows PowerShell 5.1, Bun 1.4.0, Node 24.19.0, Edge 159.0.4402.72, FFmpeg and ffprobe 9.1. Copied project sources, examples, public files, tests, manifests and configs to a fresh temporary directory. `bun install --frozen-lockfile` from the local cache installed 35 packages. With explicit local media tool paths, `bun run doctor`, `bun run check`, `bun run test:browser --grep "simulated viewer|local service with retry"` and default `bun run test:player` passed. Registry installation and physically disconnecting the network remain untested.
+- Launch · Verified both commands above with isolated data, real health responses and q + Enter exit code 0. A retry after Windows terminal access errors closed the earlier Player shortcut verification gap. Simulation reported physical output false and armed false. No production deployment or live device trial.
+- Paths · `src/devices/{ddp,simulator}.ts`, `src/lighting/{mapping,cinematic}.ts`, `src/server/{simulation,player}.ts`, `src/player/{Simulation,receiver,load,review}`, `src/core/evaluate.ts`, `src/render/draw.ts`, `src/studio/{Icon,Studio,style}`, `examples/profiles/loopback.json`, tests/{ddp.test,player.integration,scene.test}, browser/{ddp,studio.spec,full-delivery.spec}, package.json, README, STATUS and docs/{AD_FORMAT,ARCHITECTURE,DECISIONS,DESIGNER,LIGHTING,OPERATOR,READINESS,TESTING}.
+
+## Previous session · M4 verified, 2026-12-20
 
 - Started clean on `milestone-3` at `608322d`. Rechecked the prior 39 tests and inspected the M3 package before resuming T08. M4 changes remain uncommitted. No dependency, lockfile, reference, saved project, existing export or Windows startup changes.
 - T08 · Standalone Bun Player installs a verified copy, checks H.264 timing, probes decoding before activation and recovers a previous selection. Player supports range seeks, presented-frame lighting, fallback timing, review, fullscreen and a clean kiosk. See [operator instructions](docs/OPERATOR.md) and D16. `bun test tests/player.test.ts` passed two cases.

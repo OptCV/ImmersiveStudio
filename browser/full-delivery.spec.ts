@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 if (process.env.STUDIO_TEST_DELIVERY === "1")
   test("review a full loop, import both landscape fits and rebuild saved footage", async ({
     page,
-  }) => {
+  }, testInfo) => {
     test.setTimeout(360_000);
     await page.goto("/");
     const button = (name: string) =>
@@ -16,6 +16,30 @@ if (process.env.STUDIO_TEST_DELIVERY === "1")
     const pixels = () => art.evaluate((c: HTMLCanvasElement) => c.toDataURL());
     await expect(page.getByLabel("Current frame")).toHaveValue("180");
     const before = await pixels();
+    const source = ["campaign.json", "scene.json", "cues.json"].map((name) =>
+      join("examples", "aurel", name),
+    );
+    const authored = source.map((path) => readFileSync(path));
+    // Use a separate cache so an unchanged export cannot mask a render regression.
+    const baseline = execFileSync(
+      "bun",
+      ["run", "build-ad", "./examples/aurel", "--lighting", "hybrid"],
+      {
+        env: {
+          ...process.env,
+          STUDIO_WORKSPACE: testInfo.outputPath("baseline"),
+        },
+        encoding: "utf8",
+        timeout: 150_000,
+      },
+    )
+      .trim()
+      .split(/\r?\n/)
+      .at(-1)!;
+    await button("Simulate viewer").click();
+    await page.getByLabel("Viewer position").fill("1");
+    await page.getByLabel("Viewer proximity").fill("1");
+    expect((await pixels()) !== before).toBe(true);
     await button("Export").click();
     const dialog = page.getByRole("dialog", { name: "Export campaign" });
     const video = dialog.locator("video");
@@ -36,6 +60,22 @@ if (process.env.STUDIO_TEST_DELIVERY === "1")
       return dialog.locator("code").innerText();
     }
     const dir = await build("layered", 1080, 1920);
+    expect(dir).not.toBe(baseline);
+    for (const file of [
+      "video.mp4",
+      "lighting.rgb",
+      "poster.webp",
+      "../proofs/approval.png",
+    ])
+      expect(
+        readFileSync(join(dir, file)).equals(
+          readFileSync(join(baseline, file)),
+        ),
+        file,
+      ).toBe(true);
+    source.forEach((path, i) =>
+      expect(readFileSync(path).equals(authored[i])).toBe(true),
+    );
     const original = join(dir, "video.mp4");
     const bytes = readFileSync(original);
     await video.evaluate((v: HTMLVideoElement) => v.play());
@@ -96,5 +136,6 @@ if (process.env.STUDIO_TEST_DELIVERY === "1")
     await button("Saved campaign").click();
     await expect(dialog).toContainText("Golden Hour · Rev 1");
     await button("Close export").click();
+    await button("Reset viewer").click();
     expect((await pixels()) === before).toBe(true);
   });

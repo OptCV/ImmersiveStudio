@@ -9,6 +9,52 @@ import { strength, zones, cinematic } from "../src/lighting/cinematic";
 const reference = { campaign, scene, lighting };
 const project = validateProject(campaign, scene, lighting);
 
+test("frame 120 viewer travel is bounded, reversible and independent of source and time", () => {
+  const before = JSON.stringify(project);
+  const neutral = evaluate(project, 120);
+  const view = (x: number, proximity = 0, present = true) =>
+    evaluate(project, 120, { viewer: { x, proximity, present } });
+  expect(view(0.5)).toEqual(neutral);
+  expect(view(0, 1, false)).toEqual(neutral);
+  for (const bad of [-0.1, 1.01, NaN, Infinity]) {
+    expect(() => view(bad)).toThrow();
+    expect(() => view(0, bad)).toThrow();
+  }
+  const left = view(0),
+    right = view(1),
+    near = view(1, 1);
+  const op = (result: typeof neutral, id: string) =>
+    result.operations.find((o) => o.element.id === id)!;
+  expect(op(left, "environment").backdropShift).toBeCloseTo(0.04);
+  expect(op(right, "environment").backdropShift).toBeCloseTo(-0.04);
+  const delta = (id: string) =>
+    op(right, id).particles![0].x - op(left, id).particles![0].x;
+  expect(delta("motes-front")).toBeCloseTo(0.14);
+  expect(delta("motes-back")).toBeCloseTo(-0.032);
+  expect(op(left, "reflection").progress).toBeLessThan(
+    op(right, "reflection").progress,
+  );
+  for (const id of ["wordmark", "hero", "base-shadow"])
+    expect(op(left, id)).toEqual(op(right, id));
+  expect(left.rgb).toEqual(right.rgb);
+  expect(near.operations).toEqual(right.operations);
+  expect(near.rgb.some((v, i) => v > right.rgb[i])).toBe(true);
+  expect(
+    near.rgb.every(
+      (v, i) => v >= right.rgb[i] && v <= Math.min(255, right.rgb[i] + 26),
+    ),
+  ).toBe(true);
+  expect(
+    evaluate(project, 120, {
+      viewer: { present: true, x: 1, proximity: 1 },
+      hidden: ["environmentalLighting"],
+    }).rgb.some(Boolean),
+  ).toBe(false);
+  expect(view(0)).toEqual(left);
+  expect(evaluate(project, 120)).toEqual(neutral);
+  expect(JSON.stringify(project)).toBe(before);
+});
+
 const failures: [string, (copy: typeof reference) => void, RegExp][] = [
   [
     "bad role",

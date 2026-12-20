@@ -1,4 +1,6 @@
 const paths = {
+  viewer:
+    "M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2",
   background: "M3 5h18v14H3z M3 16l6-6 5 5 3-3 4 4 M16 8h.1",
   atmosphere:
     "M9 3l1.8 6.2L17 11l-6.2 1.8L9 19l-1.8-6.2L1 11l6.2-1.8z M19 3v5m-2.5-2.5h5M18 16v6m-3-3h6",

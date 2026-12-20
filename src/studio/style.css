@@ -291,8 +291,47 @@ aside {
 .muted .role svg {
   color: #858693;
 }
-.note {
+.viewer {
   margin-top: auto;
+  padding: 9px 12px;
+  border-top: 1px solid var(--line);
+  border-bottom: none;
+}
+.viewer div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.viewer button:first-child {
+  font-weight: 550;
+}
+.viewer button + button {
+  color: var(--muted);
+  font-size: 11px;
+  gap: 4px;
+}
+.viewer label {
+  display: grid;
+  grid-template-columns: 60px 1fr 36px;
+  align-items: center;
+  gap: 8px;
+  margin: 7px 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.viewer span {
+  text-align: right;
+  font: 12px var(--mono);
+  color: var(--accent);
+}
+.viewer input {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.note {
   padding: 14px;
   gap: 9px;
   flex-direction: column;

@@ -352,6 +352,10 @@ h2 {
 .simulation .warning {
   color: #ffbaa0;
 }
+.simulation .deviceName {
+  overflow-wrap: anywhere;
+  color: #ffcb94;
+}
 @media (min-width: 851px) and (max-height: 800px) {
   aside section {
     padding: 14px 18px;

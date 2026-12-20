@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "loopback-100",
+  "transport": "ddp",
+  "destination": "127.0.0.1",
+  "edgeCounts": [18, 32, 18, 32],
+  "physicalZeroSlot": 0,
+  "direction": 1,
+  "brightnessCap": 0.1,
+  "gains": [1, 1, 1],
+  "offsetMs": 0
+}

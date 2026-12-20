@@ -25,7 +25,7 @@ function geometry(
 }
 function reflection(
   c: Pen,
-  mask: HTMLCanvasElement,
+  mask: HTMLCanvasElement | undefined,
   progress: number,
   color: string,
 ) {
@@ -45,6 +45,7 @@ function reflection(
   c.fillRect(3, -680, 5, 1200);
   glow(c, 4, -70, 93, 215, "#fffbd6ff");
   c.restore();
+  if (!mask) return;
   c.globalCompositeOperation = "destination-in";
   c.drawImage(mask, 0, 0, W, H);
   c.globalCompositeOperation = "source-over";
@@ -117,6 +118,7 @@ export function createRenderer() {
   const cache = new Map<string, HTMLCanvasElement>();
   let key = "";
   const shiny = sheet(W, H);
+  let shifted: Pen | undefined;
   return function draw(
     c: Pen,
     campaign: Campaign,
@@ -165,6 +167,8 @@ export function createRenderer() {
       color,
       subject,
       particles,
+      backdropShift,
+      viewerGlint,
     } of operations) {
       if (opacity <= 0) continue;
       c.save();
@@ -191,7 +195,40 @@ export function createRenderer() {
           cache.set(id, bg.canvas);
         }
         geometry(c, el, canvas, w, h);
-        c.drawImage(cache.get(id)!, -x, -y);
+        const stageImage = cache.get(id)!;
+        let shift = 0;
+        if (backdropShift) {
+          // Move only the cyclorama. The stone and its contact shadow stay fixed.
+          // Limit travel to the unused margin after the authored transform.
+          const inverse = c.getTransform().inverse();
+          const corners = [0, c.canvas.width].flatMap((x) =>
+            [0, c.canvas.height].map((y) => inverse.transformPoint({ x, y }).x),
+          );
+          const margin =
+            backdropShift > 0
+              ? Math.min(...corners) + x
+              : w + x - Math.max(...corners);
+          shift =
+            Math.sign(backdropShift) *
+            Math.min(Math.abs(backdropShift * w), Math.max(0, margin));
+        }
+        if (shift) {
+          const cut = y + Math.round((1304 * h) / 1920);
+          const width = stageImage.width,
+            bottom = stageImage.height - cut;
+          c.drawImage(stageImage, 0, 0, width, cut, -x + shift, -y, width, cut);
+          c.drawImage(
+            stageImage,
+            0,
+            cut,
+            width,
+            bottom,
+            -x,
+            cut - y,
+            width,
+            bottom,
+          );
+        } else c.drawImage(stageImage, -x, -y);
       } else if (asset?.generator === "perfumeBottle") {
         geometry(c, el, canvas, W, H);
         checkCrop(W, H);
@@ -221,6 +258,7 @@ export function createRenderer() {
           continue;
         }
         geometry(c, subject.element, canvas, mask.width, mask.height);
+        const subjectTransform = viewerGlint ? c.getTransform() : undefined;
         // Project the effect coordinates into the same fitted box as the active alpha.
         c.scale(mask.width / W, mask.height / H);
         if (el.kind === "shadow") {
@@ -228,9 +266,34 @@ export function createRenderer() {
           glow(c, 286, 916, 377, 34, "#100711ff");
         } else if (el.kind === "glint" && color) {
           shiny.clearRect(0, 0, W, H);
-          reflection(shiny, mask, progress, color);
+          reflection(
+            shiny,
+            subjectTransform ? undefined : mask,
+            progress,
+            color,
+          );
           c.globalCompositeOperation = "screen";
-          c.drawImage(shiny.canvas, 0, 0);
+          if (subjectTransform) {
+            // Mask moving highlights at display resolution. Filtering an already
+            // masked glint can leak a subpixel past the resampled silhouette.
+            const { width, height } = c.canvas;
+            if (
+              !shifted ||
+              shifted.canvas.width !== width ||
+              shifted.canvas.height !== height
+            )
+              shifted = sheet(width, height);
+            shifted.clearRect(0, 0, width, height);
+            shifted.save();
+            shifted.setTransform(c.getTransform());
+            shifted.drawImage(shiny.canvas, 0, 0);
+            shifted.setTransform(subjectTransform);
+            shifted.globalCompositeOperation = "destination-in";
+            shifted.drawImage(mask, 0, 0);
+            shifted.restore();
+            c.resetTransform();
+            c.drawImage(shifted.canvas, 0, 0);
+          } else c.drawImage(shiny.canvas, 0, 0);
         } else if (el.kind === "trail" && color) {
           c.globalCompositeOperation = "screen";
           // Rotate the attachment with the product, keeping the exit on the right.

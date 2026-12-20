@@ -10,6 +10,12 @@ import {
 } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
+import { createSocket } from "node:dgram";
+import { once } from "node:events";
+import loopback from "../examples/profiles/loopback.json";
+import { Installation } from "../src/server/installation";
+import { simulation } from "../src/server/simulation";
+import { ddpProfile } from "../src/lighting/mapping";
 import { deliver, outputRoot } from "../src/build/delivery";
 import { runContext } from "../src/build/tools";
 
@@ -25,13 +31,13 @@ test("standalone Player validates transfers, serves ranges, restores the prior s
       choices: string[];
       warning: string;
     }>;
-  async function launch(path?: string) {
+  async function launch(path?: string, mode = "--simulate") {
     if (service) {
       service.kill();
       await service.exited;
     }
     service = Bun.spawn(
-      [process.execPath, "player.js", ...(path ? [path] : []), "--simulate"],
+      [process.execPath, "player.js", ...(path ? [path] : []), mode],
       {
         cwd,
         env: {
@@ -125,8 +131,8 @@ test("standalone Player validates transfers, serves ranges, restores the prior s
     expect(existsSync(join(home, "active.json"))).toBe(true);
     rmSync(first, { recursive: true });
     expect((await launch()).choices).toEqual([id]);
-    const sim = (action: string, body: unknown, token = "") =>
-      fetch(base + "/api/simulation/" + action, {
+    const post = (action: string, body: unknown, token = "") =>
+      fetch(base + "/api/" + action, {
         method: "POST",
         headers: {
           Origin: base,
@@ -136,6 +142,9 @@ test("standalone Player validates transfers, serves ranges, restores the prior s
         },
         body: JSON.stringify(body),
       });
+    const sim = (action: string, body: unknown, token = "") =>
+      post("simulation/" + action, body, token);
+    expect((await post("ddp/arm", { id })).status).toBe(404);
     const { token } = (await (await sim("start", { id })).json()) as {
       token: string;
     };
@@ -178,6 +187,134 @@ test("standalone Player validates transfers, serves ranges, restores the prior s
     expect((await sim("frame", { ...sample, epoch: 7 }, token)).status).toBe(
       409,
     );
+    // The test always writes a new isolated, numeric loopback-only destination.
+    const socket = createSocket("udp4");
+    const packets: Buffer[] = [];
+    socket.on("message", (p) => packets.push(p));
+    socket.bind(4048, "127.0.0.1");
+    await once(socket, "listening");
+    try {
+      writeFileSync(
+        join(home, "device.json"),
+        JSON.stringify({ ...loopback, destination: "127.0.0.1" }),
+      );
+      await launch(undefined, "--ddp");
+      const armed = async () =>
+        (
+          (await (await fetch(base + "/api/health")).json()) as {
+            armed: boolean;
+          }
+        ).armed;
+      const ddp = (action: string, body: unknown, t = "") =>
+        post("ddp/" + action, body, t);
+      const state = (await (await fetch(base + "/api/player")).json()) as {
+        device: { instance: string; loopback: boolean };
+      };
+      expect(state.device.loopback).toBe(true);
+      expect(JSON.stringify(state)).not.toContain("127.0.0.1");
+      const arm = { id, instance: state.device.instance };
+      expect(await armed()).toBe(false);
+      expect((await sim("start", { id })).status).toBe(404);
+      expect((await ddp("frame", sample, token)).status).toBe(409);
+      expect((await ddp("arm", { id })).status).toBe(400);
+      expect(
+        (await ddp("arm", { ...arm, destination: "127.0.0.1" })).status,
+      ).toBe(400);
+      const start = async () =>
+        ((await (await ddp("arm", arm)).json()) as { token: string }).token;
+      const firstToken = await start();
+      expect(await armed()).toBe(true);
+      expect((await ddp("arm", arm)).status).toBe(409);
+      expect((await ddp("stop", {}, token)).status).toBe(409);
+      expect((await ddp("frame", sample, firstToken)).status).toBe(400);
+      expect(packets.length).toBe(0);
+      const frame = {
+        ...sample,
+        settings: { ...sample.settings, profile: "device" },
+      };
+      const response = await ddp("frame", frame, firstToken);
+      expect(response.headers.get("X-Light-Frame")).toBe("183");
+      const track = readFileSync(join(master, "lighting.rgb"));
+      const expected = track
+        .subarray(183 * 300, 184 * 300)
+        .map((x) => Math.min(25, Math.round(x * 0.1)));
+      expect(expected.some(Boolean)).toBe(true);
+      expect(Buffer.from(await response.arrayBuffer()).equals(expected)).toBe(
+        true,
+      );
+      expect((await ddp("frame", frame, firstToken)).status).toBe(409);
+      await Bun.sleep(2000);
+      expect(packets.length).toBe(2);
+      expect(packets[0].subarray(10).equals(expected)).toBe(true);
+      expect(packets[1].subarray(10).equals(Buffer.alloc(300))).toBe(true);
+      await Bun.sleep(3500);
+      expect(await armed()).toBe(false);
+      expect((await ddp("hold", {}, firstToken)).status).toBe(409);
+      const nextToken = await start();
+      expect((await ddp("frame", frame, firstToken)).status).toBe(409);
+      expect((await ddp("frame", frame, nextToken)).ok).toBe(true);
+      expect((await ddp("stop", {}, nextToken)).ok).toBe(true);
+      await Bun.sleep(100);
+      expect(packets.at(-2)!.subarray(10).equals(expected)).toBe(true);
+      expect(packets.at(-1)!.subarray(10).equals(Buffer.alloc(300))).toBe(true);
+      packets.length = 0;
+      const walkthrough = Bun.spawn(["node", "browser/ddp.ts"], {
+        stdout: "inherit",
+        stderr: "inherit",
+      });
+      expect(await walkthrough.exited).toBe(0);
+      expect(await armed()).toBe(false);
+      expect(
+        packets.some(
+          (p) => p[10] === 3 && p[11] === 0 && p[12] === 0 && p[65] === 3,
+        ),
+      ).toBe(true);
+      expect(packets.at(-1)!.subarray(10).equals(Buffer.alloc(300))).toBe(true);
+      // Inject a send failure after activation, with no device socket.
+      const install = new Installation(home);
+      await install.open();
+      let blackouts = 0;
+      const { destination, ...mapping } = loopback;
+      const failed = simulation(install, base, {
+        info: {
+          profile: ddpProfile.parse(mapping),
+          instance: arm.instance,
+          loopback: true,
+        },
+        send() {
+          throw Error("Send failed");
+        },
+        blackout() {
+          blackouts++;
+        },
+        close() {},
+      });
+      try {
+        const request = (path: string, data: unknown, token = "") =>
+          failed.api.request(path, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Origin: base,
+              "X-Player": "review",
+              "X-Session": token,
+            },
+            body: JSON.stringify(data),
+          });
+        const owner = (await (await request("/arm", arm)).json()) as {
+          token: string;
+        };
+        expect((await request("/frame", frame, owner.token)).status).toBe(503);
+        expect(blackouts).toBe(1);
+        expect(failed.armed).toBe(false);
+        expect((await request("/frame", frame, owner.token)).status).toBe(409);
+      } finally {
+        failed.close();
+      }
+    } finally {
+      socket.close();
+    }
+    await launch();
     const other = "ad-" + "a".repeat(32);
     const candidate = join(temp, "second");
     const make = () => {

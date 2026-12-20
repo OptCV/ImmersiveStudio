@@ -5,6 +5,7 @@ import {
   slot,
   total,
   type Profile,
+  type DeviceInfo,
   type Settings,
 } from "../lighting/mapping";
 import type { Sample } from "./clock";
@@ -52,15 +53,19 @@ function paint(canvas: HTMLCanvasElement, p: Profile, rgb: Uint8Array) {
     if (led === 0) {
       ctx.font = "bold 12px Segoe UI";
       ctx.fillStyle = "#fff";
-      ctx.fillText(p.direction === 1 ? "0 →" : "0 ↓", x - 10, y - 12);
+      const clockwise = ["top", "right", "bottom", "left"].indexOf(edge);
+      const arrow = ["→", "↓", "←", "↑"][
+        (clockwise + (p.direction === 1 ? 0 : 2)) % 4
+      ];
+      ctx.fillText("0 " + arrow, x - 10, y - 12);
     }
   }
 }
-function defaultSettings(): Settings {
+function defaultSettings(device?: DeviceInfo): Settings {
   return {
-    profile: "virtual-100",
-    brightness: 1,
-    offsetMs: 0,
+    profile: device ? "device" : "virtual-100",
+    brightness: device ? 0.1 : 1,
+    offsetMs: device?.profile.offsetMs ?? 0,
     pattern: "track",
     transport: "normal",
   };
@@ -69,20 +74,23 @@ function defaultSettings(): Settings {
 export type Feed = { current?: Sample; send?: (sample: Sample) => void };
 
 export function Simulation({
+  device,
   id,
   feed,
   canvas,
   enabled,
 }: {
+  device?: DeviceInfo;
   id: string;
   feed: Feed;
   canvas: RefObject<HTMLCanvasElement | null>;
   enabled: boolean;
 }) {
-  const [config, configure] = useState(defaultSettings);
+  const [config, configure] = useState(() => defaultSettings(device));
   const [running, start] = useState(false),
     [error, fail] = useState(false);
-  const profile = profiles.find((p) => p.id === config.profile)!;
+  const profile =
+    device?.profile ?? profiles.find((p) => p.id === config.profile)!;
   const status = useRef<HTMLOutputElement>(null);
   const strip = useRef<HTMLCanvasElement>(null);
   const session = useRef<ReturnType<typeof connect> | null>(null);
@@ -102,15 +110,18 @@ export function Simulation({
       peak = Math.max(peak, ...channels);
       ctx.fillStyle =
         "rgb(" +
-        channels.map((v) => Math.round(v / p.brightnessCap)).join(",") +
+        channels
+          .map((v) => Math.round(v / Math.max(p.brightnessCap, 1 / 255)))
+          .join(",") +
         ")";
-      ctx.fillRect((i * 800) / count, 0, 800 / count - 1, 30);
+      ctx.fillRect((i * 800) / count, 0, Math.max(1, 800 / count - 1), 30);
     }
     status.current.value =
       message + " · peak " + peak + " / " + Math.floor(255 * p.brightnessCap);
   }
   function dark(message: string) {
-    const p = profiles.find((p) => p.id === latest.current.profile)!;
+    const p =
+      device?.profile ?? profiles.find((p) => p.id === latest.current.profile)!;
     draw(p, new Uint8Array(total(p.edgeCounts) * 3), message);
   }
   function stop() {
@@ -140,7 +151,9 @@ export function Simulation({
     session.current = connect(
       id,
       (sample, result) => {
-        const p = profiles.find((p) => p.id === sample.settings.profile)!;
+        const p =
+          device?.profile ??
+          profiles.find((p) => p.id === sample.settings.profile)!;
         const message = result.failed
           ? "Failure · blackout"
           : sample.idle
@@ -152,6 +165,7 @@ export function Simulation({
         stop();
         fail(true);
       },
+      device,
     );
     if (feed.current) send(feed.current);
   }
@@ -162,10 +176,11 @@ export function Simulation({
         e.key.toLowerCase() === "s" &&
         !e.ctrlKey &&
         !e.metaKey &&
-        !(
-          e.target instanceof HTMLInputElement ||
-          e.target instanceof HTMLSelectElement
-        )
+        (device ||
+          !(
+            e.target instanceof HTMLInputElement ||
+            e.target instanceof HTMLSelectElement
+          ))
       )
         stop();
     };
@@ -194,24 +209,34 @@ export function Simulation({
     <section className="simulation">
       <h2>
         <Icon name="environmentalLighting" />
-        LED simulator
+        {device
+          ? device.loopback
+            ? "DDP · Loopback only"
+            : "WLED · Local output"
+          : "LED simulator"}
       </h2>
-      <label>
-        Installation profile
-        <select
-          value={config.profile}
-          onChange={(e) => {
-            const p = profiles.find((p) => p.id === e.target.value)!;
-            change({
-              profile: p.id as Settings["profile"],
-              offsetMs: p.offsetMs,
-            });
-          }}
-        >
-          <option value="virtual-100">Virtual · 100 LEDs</option>
-          <option value="reversed-200">Reversed · 200 LEDs</option>
-        </select>
-      </label>
+      {device ? (
+        <p className="deviceName">
+          {profile.id} · {total(profile.edgeCounts)} LEDs
+        </p>
+      ) : (
+        <label>
+          Installation profile
+          <select
+            value={config.profile}
+            onChange={(e) => {
+              const p = profiles.find((p) => p.id === e.target.value)!;
+              change({
+                profile: p.id as Settings["profile"],
+                offsetMs: p.offsetMs,
+              });
+            }}
+          >
+            <option value="virtual-100">Virtual · 100 LEDs</option>
+            <option value="reversed-200">Reversed · 200 LEDs</option>
+          </select>
+        </label>
+      )}
       <p className="wiring">
         LED 0 → slot {profile.physicalZeroSlot} ·{" "}
         {profile.direction === 1 ? "Clockwise" : "Counterclockwise"}
@@ -267,21 +292,25 @@ export function Simulation({
             <option value="travel">Travel</option>
           </select>
         </label>
-        <label>
-          Transport
-          <select
-            value={config.transport}
-            onChange={(e) =>
-              change({
-                transport: settings.shape.transport.parse(e.target.value),
-              })
-            }
-          >
-            <option value="normal">Normal</option>
-            <option value="slow">Slow · 300 ms</option>
-            <option value="failed">Failed</option>
-          </select>
-        </label>
+        {device ? (
+          <p>Press S to stop output, even in fullscreen.</p>
+        ) : (
+          <label>
+            Transport
+            <select
+              value={config.transport}
+              onChange={(e) =>
+                change({
+                  transport: settings.shape.transport.parse(e.target.value),
+                })
+              }
+            >
+              <option value="normal">Normal</option>
+              <option value="slow">Slow · 300 ms</option>
+              <option value="failed">Failed</option>
+            </select>
+          </label>
+        )}
       </div>
       <div className="wire">
         <small>Wire order</small>
@@ -299,17 +328,26 @@ export function Simulation({
         className={running ? "stop" : ""}
         onClick={running ? stop : begin}
       >
-        {running ? "Stop simulation" : "Start simulation"}
+        {device
+          ? running
+            ? "Stop DDP"
+            : device.loopback
+              ? "Arm loopback"
+              : "Arm WLED output"
+          : running
+            ? "Stop simulation"
+            : "Start simulation"}
       </button>
       {error && (
         <p role="alert" className="warning">
-          Receiver unavailable. Close any other simulation, wait five seconds
-          and retry.
+          Receiver unavailable. Check the connection, close other sessions and
+          reload.
         </p>
       )}
       <p className="help">
-        Play video to drive the test. Wiring shows LED positions from the front.
-        Colors are scaled for visibility.
+        {device
+          ? "Play to send. UDP delivery is unconfirmed. Verify controller fallback."
+          : "Play video to drive the test. Wiring shows LED positions from the front. Colors are scaled for visibility."}
       </p>
     </section>
   );

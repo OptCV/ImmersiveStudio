@@ -51,7 +51,7 @@ type ViewerInput = {
 type SceneEvaluator = (
   project: ValidatedProject,
   frame: number,
-  viewer?: ViewerInput
+  inspection?: { viewer?: ViewerInput, hidden?: readonly Role[], solo?: Role, hiddenIds?: readonly string[] }
 ) => EvaluatedScene
 
 type LightSink = {
@@ -61,6 +61,8 @@ type LightSink = {
 ```
 
 Treat these as boundary sketches. Derive the concrete project and output types from validated data. Both x and proximity range from 0 to 1. Default viewer state is absent with x = 0.5 and proximity = 0. A sink accepts the newest mapped frame and never stalls the clock. Imported campaign data cannot choose a renderer executable or a network destination.
+
+Viewer input is validated by the pure evaluator. At either horizontal extreme the generated backdrop travels up to 4% against the viewer, within the available overscan. Back dust moves 1.6% against the viewer, front dust moves 7% with them, and the glint moves up to 0.16 of its sweep within the product mask. The stage base stays fixed. Proximity scales cinematic light from 1 to 1.24 in linear space before sRGB clamping. Imported backgrounds keep their original placement. These are preview operations only. Neither the saved source nor the package format changes.
 
 ## Local service contract
 
@@ -105,6 +107,7 @@ The single local service owns edits. Access to project routes requires `X-Studio
 - `GET /api/player` lists candidate, current and fallback IDs in preference order. `POST /api/player/activate` takes a package ID in the `id` field. It rechecks the installed copy and atomically replaces `active.json` with up to two ID and manifest digest pairs. File routes serve only declared payloads. Video supports single inclusive, suffix and open byte ranges, with 416 for invalid or multipart requests. The client rechecks light integrity every three seconds. Lost lighting stops the simulator and leaves video running.
 - The viewer uses [video presentation timestamps](https://developer.mozilla.org/en-US/docs/Web/API/HTMLVideoElement/requestVideoFrameCallback) with a media-time repaint fallback for missing callbacks. Seeking, wrapping and source disposal invalidate old callbacks. Light offsets apply only to receiver samples. The compiled wall remains on the original media timeline.
 - The simulator reads verified lighting locally. Same-origin POSTs under `/api/simulation/` start one session for the active ID. A random session token authenticates frame, hold and stop requests. The receiver takes media time, epoch, sequence and validated profile settings. It never accepts a device destination or arbitrary pixel payload. The browser retains only the newest pending sample. Stop invalidates the session, and heartbeat messages never advance the clock. See [simulation behavior](LIGHTING.md#simulation-behavior).
+- Only an explicit `--ddp` launch reads `PLAYER_HOME/device.json` and replaces simulation routes with `/api/ddp/`. Review receives the profile without its address, a loopback flag and a fresh instance ID. An explicit `arm` POST must match that instance and the active package. The exclusive session uses the same frame, hold and stop contract with the fixed device mapping and normal transport. `src/devices/ddp.ts` alone sends UDP. A restart invalidates old pages and sessions.
 
 ## M3 delivery boundaries
 

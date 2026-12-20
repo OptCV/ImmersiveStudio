@@ -156,7 +156,13 @@ function Review({
       <header>
         <Brand />
         <span className="context">Package review</span>
-        <span className="badge">Simulation only</span>
+        <span className="badge">
+          {selection.device
+            ? selection.device.loopback
+              ? "DDP loopback"
+              : "WLED · DDP"
+            : "Simulation only"}
+        </span>
         <button
           className="primary"
           onClick={() => {
@@ -287,6 +293,7 @@ function Review({
             </p>
           )}
           <Simulation
+            device={selection.device}
             id={m.packageId}
             feed={feed}
             canvas={leds}

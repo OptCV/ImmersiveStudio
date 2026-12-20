@@ -6,6 +6,7 @@ import { Campaign } from "./Campaign";
 import { EditFields } from "./EditFields";
 import { validateProject, type Project } from "../core/project";
 import type { Role } from "../core/schema";
+import type { ViewerInput } from "../core/evaluate";
 import { Health } from "./Health";
 import { Icon } from "./Icon";
 import { Monitor } from "./Monitor";
@@ -169,7 +170,11 @@ function Workspace({
   const [drawer, open] = useState<"layers" | "inspector">();
   const [full, focus] = useState(false);
   const role = details(project, selected).role;
-  const inspect = useMemo(() => ({ hidden, solo }), [hidden, solo]);
+  const [viewer, setViewer] = useState<ViewerInput>();
+  const inspect = useMemo(
+    () => ({ hidden, solo, viewer }),
+    [hidden, solo, viewer],
+  );
   const reset = () => {
     hide([]);
     isolate(undefined);
@@ -188,7 +193,7 @@ function Workspace({
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
   }, []);
-  const altered = !!(solo || hidden.length || marker !== reference);
+  const altered = !!(solo || hidden.length || marker !== reference || viewer);
   return (
     <div className={"studio " + (full ? "full " : "") + (drawer ?? "")}>
       <header>
@@ -342,6 +347,49 @@ function Workspace({
           })}
         </div>
         {!editor.readonly && <Campaign editor={editor} />}
+        <section className="viewer">
+          <div>
+            <button
+              aria-pressed={!!viewer}
+              onClick={() =>
+                setViewer(
+                  viewer ? undefined : { present: true, x: 0.5, proximity: 0 },
+                )
+              }
+            >
+              <Icon name="viewer" size={16} /> Simulate viewer
+            </button>
+            {viewer && (
+              <button onClick={() => setViewer(undefined)}>
+                <Icon name="reset" size={13} /> Reset viewer
+              </button>
+            )}
+          </div>
+          {viewer &&
+            (["x", "proximity"] as const).map((key) => {
+              const label = key === "x" ? "Position" : "Proximity";
+              return (
+                <label key={key}>
+                  {label}
+                  <input
+                    type="range"
+                    aria-label={"Viewer " + label.toLowerCase()}
+                    min="0"
+                    max="1"
+                    step="0.01"
+                    value={viewer[key]}
+                    onChange={(e) =>
+                      setViewer({
+                        ...viewer,
+                        [key]: e.currentTarget.valueAsNumber,
+                      })
+                    }
+                  />
+                  <span>{Math.round(viewer[key] * 100)}%</span>
+                </label>
+              );
+            })}
+        </section>
         <div className="note">
           <span>
             {altered
@@ -353,6 +401,7 @@ function Workspace({
           <button
             onClick={() => {
               reset();
+              setViewer(undefined);
               jump(reference);
               clock.repeat(campaign.loop);
               select("hero");

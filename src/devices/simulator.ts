@@ -7,6 +7,7 @@ import {
   settings,
   calibration,
   total,
+  type DeviceInfo,
 } from "../lighting/mapping";
 import { sampleRGB } from "../lighting/track";
 
@@ -27,6 +28,7 @@ export class Simulator {
   constructor(
     private manifest: Pick<Manifest, "video" | "lighting">,
     private track: Uint8Array,
+    private device?: DeviceInfo["profile"],
   ) {
     if (
       track.length !==
@@ -44,7 +46,12 @@ export class Simulator {
     const { video, lighting } = this.manifest;
     if (seconds > video.frameCount / video.fps)
       throw Error("Time exceeds media duration");
-    const profile = profiles.find((p) => p.id === s.profile)!;
+    const profile = this.device ?? profiles.find((p) => p.id === s.profile);
+    if (
+      !profile ||
+      (this.device && (s.profile !== "device" || s.transport !== "normal"))
+    )
+      throw Error("Invalid output settings");
     const frame = atSeconds(seconds, video, s.offsetMs);
     const input =
       s.pattern === "track"

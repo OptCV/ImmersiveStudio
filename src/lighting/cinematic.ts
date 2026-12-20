@@ -66,6 +66,7 @@ export function cinematic(
   markers: Record<string, number>,
   frame: number,
   ambient?: Float64Array,
+  gain = 1,
 ) {
   const base = linear(light.baseColor);
   const active = light.cues
@@ -87,7 +88,10 @@ export function cinematic(
       for (let c = 0; c < 3; c++)
         channels[c] += (color[c] - channels[c]) * weight;
     }
-    rgb.set(channels.map(srgb), index * 3);
+    rgb.set(
+      channels.map((channel) => srgb(channel * gain)),
+      index * 3,
+    );
   });
   return rgb;
 }

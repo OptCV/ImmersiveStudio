@@ -30,6 +30,78 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
   await expect(slider(page)).toHaveValue("180");
 });
+test("simulated viewer at frame 120 preserves the base, mask, wordmark and exact reset", async ({
+  page,
+}) => {
+  await seek(page, 120);
+  const original = await pixels(page);
+  const halo = await pixels(page, ".halo");
+  await button(page, "Simulate viewer").click();
+  const position = page.getByLabel("Viewer position");
+  const proximity = page.getByLabel("Viewer proximity");
+  expect((await pixels(page)) === original).toBe(true);
+  const opaque = () =>
+    page.locator(".art").evaluate((canvas: HTMLCanvasElement) => {
+      const { width, height } = canvas;
+      const data = canvas
+        .getContext("2d")!
+        .getImageData(0, 0, width, height).data;
+      for (let i = 3; i < data.length; i += 4)
+        if (data[i] !== 255) return false;
+      return true;
+    });
+  await position.fill("0");
+  const left = await pixels(page);
+  expect(left !== original).toBe(true);
+  expect(await opaque()).toBe(true);
+  await page.screenshot({ path: "proofs/viewer-left.png" });
+  await position.fill("1");
+  const right = await pixels(page);
+  expect(right !== left).toBe(true);
+  expect(await opaque()).toBe(true);
+  expect((await pixels(page, ".halo")) === halo).toBe(true);
+  await proximity.fill("1");
+  expect((await pixels(page)) === right).toBe(true);
+  expect((await pixels(page, ".halo")) !== halo).toBe(true);
+  await expect(slider(page)).toHaveValue("120");
+  await page.screenshot({ path: "proofs/viewer-right.png" });
+  for (const role of ["Background", "Branding", "Subject", "Visual Effects"]) {
+    await button(page, "Solo " + role).click();
+    const b = Buffer.from(await pixels(page), "base64");
+    await position.fill("0");
+    const a = Buffer.from(await pixels(page), "base64");
+    if (role === "Background") {
+      const base = 540 * 4 * 660;
+      expect(a.subarray(base).equals(b.subarray(base))).toBe(true);
+      expect(a.equals(b)).toBe(false);
+      expect(await opaque()).toBe(true);
+    } else if (role === "Visual Effects") {
+      await button(page, "Solo Subject").click();
+      const mask = Buffer.from(await pixels(page), "base64");
+      let moved = 0,
+        outside = 0;
+      for (let i = 0; i < a.length; i += 4) {
+        if (a.readUInt32LE(i) === b.readUInt32LE(i)) continue;
+        moved++;
+        if (mask[i + 3] === 0) outside++;
+      }
+      expect(moved).toBeGreaterThan(1000);
+      expect(outside).toBe(0);
+    } else expect(a.equals(b)).toBe(true);
+    await position.fill("1");
+    await button(page, "Reset layers").click();
+  }
+  await position.fill("0");
+  expect((await pixels(page)) === left).toBe(true);
+  await button(page, "Reset viewer").click();
+  await expect(slider(page)).toHaveValue("120");
+  expect((await pixels(page)) === original).toBe(true);
+  expect((await pixels(page, ".halo")) === halo).toBe(true);
+  await button(page, "Simulate viewer").click();
+  await button(page, "Reset preview").click();
+  await expect(position).toHaveCount(0);
+});
+
 test("layer dependency, mask and branding separation", async ({ page }) => {
   for (const name of [
     "Background",

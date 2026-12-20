@@ -7,7 +7,8 @@ import { packageId } from "../core/manifest";
 import { handleShutdown } from "./shutdown";
 import { Installation } from "./installation";
 import { simulation } from "./simulation";
-import { read, within } from "./files";
+import { read, readJSON, within } from "./files";
+import { openDDP, type Device } from "../devices/ddp";
 
 const address = "127.0.0.1:5174",
   origin = "http://" + address;
@@ -39,8 +40,9 @@ function movie(file: string, size: number, range?: string) {
 const html =
   '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Immersive Player</title><link rel="stylesheet" href="/review.css"></head><body><div id="root"></div><script type="module" src="/review.js"></script></body></html>';
 
-export function playerApi(install: Installation) {
+export function playerApi(install: Installation, output?: Device) {
   const app = new Hono();
+  const device = simulation(install, origin, output);
   app.onError((_, c) =>
     c.json(
       { error: "Package unavailable. Check the installation and retry." },
@@ -79,12 +81,17 @@ export function playerApi(install: Installation) {
     c.json({
       service: "Immersive Player",
       format: "1.0.0",
-      simulation: true,
-      physicalOutput: false,
+      simulation: !output,
+      physicalOutput: !!output && !output.info.loopback && device.armed,
+      armed: device.armed,
     }),
   );
   app.get("/api/player", (c) =>
-    c.json({ choices: [...install.choices.keys()], warning: install.warning }),
+    c.json({
+      choices: [...install.choices.keys()],
+      warning: install.warning,
+      device: output?.info,
+    }),
   );
   app.post("/api/player/activate", async (c) => {
     if (
@@ -95,7 +102,9 @@ export function playerApi(install: Installation) {
     if (c.req.header("Content-Type") !== "application/json")
       return c.text("Expected JSON", 415);
     const { id } = z.strictObject({ id: packageId }).parse(await c.req.json());
+    const prior = install.active;
     await install.activate(id);
+    if (prior !== id) device.stop();
     return c.json({ ok: true });
   });
   app.get("/api/packages/:id", (c) => {
@@ -124,31 +133,48 @@ export function playerApi(install: Installation) {
       },
     });
   });
-  const device = simulation(install, origin);
-  app.route("/api/simulation", device.api);
+  app.route(output ? "/api/ddp" : "/api/simulation", device.api);
   return { app, close: device.close };
 }
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
+  const mode = args.pop();
   if (
-    args.pop() !== "--simulate" ||
+    (mode !== "--simulate" && mode !== "--ddp") ||
     args.length > 1 ||
     args[0]?.startsWith("--")
   )
-    throw Error("Use play-ad [package-directory] --simulate");
+    throw Error("Use play-ad [package-directory] --simulate or --ddp");
   const install = new Installation(
     resolve(process.env.PLAYER_HOME || "workspace/player"),
   );
   await install.open(args[0]);
-  const { app, close } = playerApi(install);
+  let output: Device | undefined;
+  if (mode === "--ddp") {
+    try {
+      output = await openDDP(readJSON(install.home, "device.json"));
+    } catch {
+      throw Error(
+        "Cannot open DDP. Check PLAYER_HOME/device.json and UDP support, or restart with --simulate.",
+      );
+    }
+  }
+  const { app, close } = playerApi(install, output);
   const server = Bun.serve({
     hostname: "127.0.0.1",
     port: 5174,
     maxRequestBodySize: 2048,
     fetch: app.fetch,
   });
-  console.log("Immersive Player · simulation only · " + origin);
+  console.log(
+    "Immersive Player · " +
+      (output
+        ? (output.info.loopback ? "DDP loopback" : "DDP") + " disarmed"
+        : "simulation only") +
+      " · " +
+      origin,
+  );
   if (install.warning) console.warn(install.warning);
   handleShutdown(async () => {
     close();

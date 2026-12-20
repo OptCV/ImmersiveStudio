@@ -4,7 +4,7 @@
 
 A creator prepares a layered ad in a browser. A local builder renders it and calculates the light for the wall around the monitor. The display runs the approved package offline. The editable layers stay available for new products, new campaigns and future interactive scenes.
 
-The original **AUREL · Golden Hour** opens read-only. Make a copy to edit artwork, copy, timing and lighting. Studio saves local revisions and exports layered campaigns or flattened MP4 footage. The editor wall shows a cinematic simulation. The approval sheet and [offline Player](docs/OPERATOR.md) use the final lighting calculated for the exported video. Physical output is disabled. See [STATUS.md](STATUS.md) for current verification.
+The original **AUREL · Golden Hour** opens read-only. Make a copy to edit artwork, copy, timing and lighting. Studio saves local revisions and exports layered campaigns or flattened MP4 footage. The editor wall shows a cinematic simulation. The approval sheet and [offline Player](docs/OPERATOR.md) use the final lighting calculated for the exported video. Physical output is off by default. See [software readiness](docs/READINESS.md) and the [current handoff](STATUS.md).
 
 ## Run the studio
 
@@ -24,6 +24,7 @@ Open [Studio](http://127.0.0.1:5173/) in the browser. To stop, type `q` in the l
 2. Enter 120 in **Frame** and press Enter. Hide **Subject** to inspect the stage. Use **S** to solo any role, expand a role to inspect its elements and use **Reset layers** to restore visibility.
 3. In **Linked marker**, click **Set 195** or enter a whole frame from 151 through 299, between the neighboring reflection keys. The preview seeks to the new peak. Reset the marker to 180. Inspect the offer at frame 255.
 4. With the artwork focused, Space plays or pauses, arrows step while paused and Home returns to zero. Inputs and buttons retain native keyboard behavior. Escape closes expanded preview or a narrow panel. Time reads minutes, seconds and frames. **Reset preview** restores the reference view. Refresh discards all experiments.
+5. Pause on 120 and choose **Simulate viewer** in Layers. Move Position and Proximity, then **Reset viewer** to restore the same frame. See the [designer walkthrough](docs/DESIGNER.md#try-a-simulated-viewer).
 
 ### Create a campaign
 
@@ -72,6 +73,8 @@ Open [package review](http://127.0.0.1:5174/). Choose **Wiring**, **Start simula
 
 To install on another display, take only the three files in `player-dist/` and the four in the approved `package/`. See the [operator guide](docs/OPERATOR.md) for layout, Windows launch, recovery, simulator limits and calibration checks. Keep private player data separate from both directories.
 
+The optional [WLED adapter](docs/OPERATOR.md#optional-ddp-and-calibration) requires a private operator profile, a separate DDP launch and explicit arming. Keep the example destination on loopback. Hardware tests require separate authorization.
+
 ## Resume in any later session
 
 Keep the source, assets, documentation and state file together in version control. Open the latest copy in the next session. Give it this instruction even if chat history is gone.
@@ -107,7 +110,7 @@ The [AUREL project](examples/aurel/campaign.json), [scene](examples/aurel/scene.
 
 ## Verification
 
-Stop any running preview and Player first. `check` runs strict TypeScript, Bun tests and both production builds. Run `bun run build` for the Studio client alone. The separate Playwright suite starts and closes the built demo, exercises the real UI and writes screenshots and a labeled contact sheet under ignored `proofs/`.
+Stop any running preview and Player first. Keep UDP 4048 free on loopback. `check` runs strict TypeScript, Bun tests including loopback transport and both production builds. Use `bun run test:transport` for the focused simulator and DDP checks or `bun run build` for the Studio client alone. The separate Playwright suite starts and closes the built demo, exercises the real UI and writes screenshots and a labeled contact sheet under ignored `proofs/`.
 
 ```powershell
 bun run check
