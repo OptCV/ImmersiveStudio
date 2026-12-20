@@ -1,4 +1,5 @@
-import { chromium, type Page } from "@playwright/test";
+import { z } from "zod";
+import type { CaptureJob } from "./edge";
 import { readFileSync } from "node:fs";
 import { files, type Source } from "../core/source";
 import { read } from "../server/store";
@@ -15,35 +16,75 @@ export async function script(name: string) {
     throw Error("Could not bundle local renderer. " + result.logs.join(" "));
   return result.outputs[0].text();
 }
-export async function inBrowser<T>(
+const frame = z.object({
+  png: z.string().min(1),
+  warnings: z.array(z.string()),
+});
+
+export async function inBrowser(
   run: Run,
-  code: string,
-  work: (page: Page) => Promise<T>,
+  job: CaptureJob,
+  total: number,
+  send: (png: Buffer) => Promise<void>,
 ) {
   run.signal.throwIfAborted();
-  const browser = await chromium.launch({ channel: "msedge" }).catch(() => {
-    throw Error("Install Microsoft Edge " + renderer + " for local capture.");
+  const node = Bun.which("node");
+  if (!node) throw Error("Install Node 24 on PATH for Edge capture.");
+  let count = 0;
+  let failure: unknown;
+  const child = Bun.spawn([node, "src/build/edge.ts"], {
+    windowsHide: true,
+    serialization: "json",
+    ipc(message) {
+      void receive(message).catch((error) => {
+        failure = error;
+        stop();
+      });
+    },
   });
+  const timer = setTimeout(() => {
+    failure = Error(
+      "Edge capture timed out. Check Node 24 and restart Studio.",
+    );
+    child.kill();
+  }, 45_000);
+  let disconnected = false;
   const stop = () => {
-    void browser.close().catch(() => {});
+    if (!disconnected && child.exitCode === null) {
+      disconnected = true;
+      child.disconnect();
+    }
   };
+  async function receive(message: unknown) {
+    run.signal.throwIfAborted();
+    const error = z.object({ error: z.string() }).safeParse(message);
+    if (error.success) throw Error(error.data.error);
+    const { png, warnings } = frame.parse(message);
+    for (const warning of warnings) run.warnings.add(warning);
+    await send(Buffer.from(png, "base64"));
+    count++;
+    if ("scene" in job) {
+      run.report("Rendering", count, total);
+      if (!run.signal.aborted) child.send(count === total ? "done" : "next");
+    }
+    timer.refresh();
+  }
   run.signal.addEventListener("abort", stop, { once: true });
   try {
+    child.send(job);
+    const code = await child.exited;
     run.signal.throwIfAborted();
-    if (browser.version() !== renderer)
+    if (failure) throw failure;
+    if (code || count !== total)
       throw Error(
-        "Capture requires Edge " +
-          renderer +
-          ". Found " +
-          browser.version() +
-          ". Revalidate and update the renderer pin.",
+        "Incomplete Edge capture. Check Node 24 and Edge " + renderer,
       );
-    const page = await browser.newPage({ offline: true });
-    await page.addScriptTag({ content: code });
-    return await work(page);
   } finally {
+    clearTimeout(timer);
     run.signal.removeEventListener("abort", stop);
-    await browser.close();
+    stop();
+    if (child.exitCode === null) child.kill();
+    await child.exited;
   }
 }
 export async function prepare(dir: string, doc: Source) {
@@ -65,20 +106,13 @@ export async function capture(
   run: Run,
   input: Awaited<ReturnType<typeof prepare>>,
   send: (png: Buffer) => Promise<void>,
+  singleFrame?: number,
 ) {
-  const { code, ...data } = input;
-  const total = data.doc.campaign.frameCount;
-  await inBrowser(run, code, async (page) => {
-    await page.evaluate((data) => window.setup(data), data);
-    for (let i = 0; i < total; i++) {
-      run.signal.throwIfAborted();
-      const { png, warnings } = await page.evaluate(
-        (i) => window.capture(i),
-        i,
-      );
-      for (const warning of warnings) run.warnings.add(warning);
-      await send(Buffer.from(png, "base64"));
-      run.report("Rendering", i + 1, total);
-    }
-  });
+  const { code, ...scene } = input;
+  await inBrowser(
+    run,
+    { renderer, code, scene, first: singleFrame ?? 0 },
+    singleFrame === undefined ? scene.doc.campaign.frameCount : 1,
+    send,
+  );
 }

@@ -26,6 +26,8 @@ test("timestamps must start at zero, step exactly and match a silent BT.709 stre
     { width: 190 },
     { list: [v, { ...v, codec_type: "audio" }] },
     { v: { ...v, color_range: "pc" } },
+    { v: { ...v, color_transfer: undefined } },
+    { v: { ...v, color_primaries: undefined } },
     { v: { ...v, start_pts: 1 } },
     { frames: [0, 512, 1023].map((pts) => ({ pts })) },
     { frames: info.frames.slice(1) },

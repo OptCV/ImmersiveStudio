@@ -4,7 +4,7 @@
 
 A creator prepares a layered ad in a browser. A local builder renders it and calculates the light for the wall around the monitor. The display runs the approved package offline. The editable layers stay available for new products, new campaigns and future interactive scenes.
 
-The original **AUREL · Golden Hour** opens read-only. Make a copy to edit artwork, copy, timing and lighting. Studio supports local revisions and has a new export workflow under verification. The preview wall is a cinematic simulation. Physical output is disabled. Installed playback belongs to M4. See [STATUS.md](STATUS.md) for current verification.
+The original **AUREL · Golden Hour** opens read-only. Make a copy to edit artwork, copy, timing and lighting. Studio saves local revisions and exports layered campaigns or flattened MP4 footage. The editor wall shows a cinematic simulation. The approval sheet shows the final lighting calculated for the exported video. Physical output is disabled. Installed playback belongs to M4. See [STATUS.md](STATUS.md) for current verification.
 
 ## Run the studio
 
@@ -43,6 +43,8 @@ The default private workspace is `workspace/projects/`. Back up the entire works
 
 Editing and preview work without the media tools. Delivery needs local FFmpeg with libx264, ffprobe and the tested Edge build pinned in [capture.ts](src/build/capture.ts). Use trusted binaries only. Restart the terminal after installation or set `$env:FFMPEG_PATH` and `$env:FFPROBE_PATH` to full executable paths before launch. Studio also checks PATH, one WinGet Gyan full build and the project’s private `workspace/tools/` directory. Run `bun run doctor` to check discovery. A permission error requires a readable installation. Keep executable files out of campaigns.
 
+Capture and proofing use Node 24 on PATH to drive Edge 159.0.4402.55. The verified media tools are FFmpeg and ffprobe 9.1 full with libx264. If WinGet is inaccessible to Studio, place trusted copies of `ffmpeg.exe` and `ffprobe.exe` together in `workspace/tools/` under the repository root. These files stay local and are unnecessary for editing.
+
 Run **Export** in Studio or use this PowerShell sequence for the bundled reference. The last output line of a successful build gives its new package directory. The guard prevents inspecting an earlier export after a failure.
 
 ```powershell
@@ -55,7 +57,7 @@ $build
 bun run inspect-ad $build[-1]
 ```
 
-By default each result lives in `workspace/exports/ad-…/`. Transfer only the four files inside `package/`. Keep `proofs/approval.png` with the review record. A flattened upload also creates a private `source/` containing the unchanged MP4, campaign and cues. The builder accepts either kind of source directory. See [designer guide](docs/DESIGNER.md) and [test procedure](docs/TESTING.md). Verify the media checks before using a package.
+One verified local example is `workspace/exports/ad-b9640eec57214be1aae1b5d8094480c6/package/`. Each run creates a new ID. Generated packages are absent from a fresh checkout. Transfer only the four files inside `package/`. Keep the sibling `proofs/approval.png` with the review record. A flattened upload also creates a private `source/` containing the unchanged MP4, campaign and cues. The builder accepts either kind of source directory. See the [designer guide](docs/DESIGNER.md) and [test procedure](docs/TESTING.md#m3-verification).
 
 ## Resume in any later session
 
@@ -96,6 +98,14 @@ Stop any running preview first. `check` runs strict TypeScript, Bun tests and th
 ```powershell
 bun run check
 bun run test:browser
+```
+
+For delivery verification, run these additional suites one at a time. Source capture requires the pinned Edge build. The last two also require the media tools.
+
+```powershell
+bun run test:render
+bun run test:media
+bun run test:delivery
 ```
 
 The browser tests use installed Edge on Windows. For the Playwright-managed Chromium browser, run `bunx playwright install chromium` during setup and set `$env:STUDIO_BROWSER = 'chromium'` before testing. Normal preview requires no automation setup.

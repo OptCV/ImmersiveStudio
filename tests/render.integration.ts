@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, rmSync, copyFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { prepare, capture, inBrowser } from "../src/build/capture";
+import { prepare, capture } from "../src/build/capture";
 import { runContext } from "../src/build/tools";
 import { proofFrames } from "../src/build/delivery";
 import { proofs } from "../src/build/proofs";
@@ -36,14 +36,19 @@ test("source-only Canvas and wall proof, independent of the media toolchain", as
     });
     expect(frame).toBe(360);
     expect(Array.from(stills.keys())).toEqual([0, 120, 180, 255, 359]);
-    const { code, ...data } = input;
     const peak = stills.get(180)!;
-    const readPeak = () =>
-      inBrowser(run, code, async (page) => {
-        await page.evaluate((input) => window.setup(input), data);
-        const { png } = await page.evaluate(() => window.capture(180));
-        return Buffer.from(png, "base64");
-      });
+    const readPeak = async () => {
+      let result: Buffer;
+      await capture(
+        run,
+        input,
+        async (png) => {
+          result = png;
+        },
+        180,
+      );
+      return result!;
+    };
     const bloom = doc.lighting.cues.find((cue) => cue.effect === "bloom")!;
     bloom.intensity = 0;
     expect((await readPeak()).equals(peak)).toBe(true);

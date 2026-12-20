@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test tests",
     "test:browser": "bun browser/run.ts",
+    "test:delivery": "STUDIO_TEST_DELIVERY=1 bun browser/run.ts full-delivery.spec.ts",
     "check": "bun run typecheck && bun run test && bun run build"
   },
   "dependencies": {

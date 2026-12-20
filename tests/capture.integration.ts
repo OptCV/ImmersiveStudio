@@ -55,15 +55,21 @@ test("real Canvas, silent CFR, clean decode, flat fit, damage and running cancel
     ).rejects.toThrow();
     const controller = new AbortController();
     const canceled = runContext(controller.signal, () => controller.abort());
-    await expect(
-      encode(canceled, tools, join(dir, "cancel.mp4"), target, (sink) =>
+    // Await Playwright outside Bun's rejection matcher so browser pipe events
+    // keep flowing on Windows. A browser launch failure must not count as cancellation.
+    const failure = await encode(
+      canceled,
+      tools,
+      join(dir, "cancel.mp4"),
+      target,
+      (sink) =>
         capture(canceled, input, async (png) => {
           sink.write(png);
           await sink.flush();
         }),
-      ),
-    ).rejects.toThrow();
+    ).catch((error: unknown) => error);
     expect(controller.signal.aborted).toBe(true);
+    expect(failure).toBe(controller.signal.reason);
     expect(await verifyVideo(run, tools, video, target)).toEqual(timing);
   } finally {
     rmSync(dir, { recursive: true, force: true });

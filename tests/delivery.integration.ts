@@ -77,31 +77,31 @@ test("all modes, immutable verified delivery, lighting-only reuse and shared mar
           edge: "all",
         },
       },
-      "hybrid",
+      "cinematic",
       root,
     );
     expect(flat.kind).toBe("flattened");
     const flatDir = join(flat.dir, "../source");
     expect(loadFlat(flatDir).campaign.fit).toBe("contain");
+    expect(loadFlat(flatDir).lighting.mode).toBe("cinematic");
     expect(readFileSync(join(flatDir, "originals/master.mp4"))).toEqual(video);
-    const again = await deliver(run, flatDir, "hybrid", root);
+    const again = await deliver(run, flatDir, undefined, root);
     expect((await verifyFiles(again.dir)).files).toEqual(
       (await verifyFiles(flat.dir)).files,
     );
     const cancel = new AbortController();
     doc.campaign.markers.glintExit = 7;
     save();
-    await expect(
-      deliver(
-        runContext(cancel.signal, (phase) => {
-          if (phase === "Rendering") cancel.abort();
-        }),
-        dir,
-        "ambient",
-        root,
-      ),
-    ).rejects.toThrow();
+    const failure = await deliver(
+      runContext(cancel.signal, (phase) => {
+        if (phase === "Rendering") cancel.abort();
+      }),
+      dir,
+      "ambient",
+      root,
+    ).catch((error: unknown) => error);
     expect(cancel.signal.aborted).toBe(true);
+    expect(failure).toBe(cancel.signal.reason);
     expect(readdirSync(root).filter((n) => n.startsWith(".building-"))).toEqual(
       [],
     );

@@ -4,12 +4,12 @@ This is the single working handoff. Edit it as work progresses. Keep the task ID
 
 ## Resume here
 
-- **Stage** · M3, campaign delivery. M1 and M2 verified.
-- **Active task** · None running. Resume blocked T06 before signing off T07.
-- **Next action** · Make the WinGet executables readable to the session, then run `bun run doctor` from this root. The command should report both versions and libx264 readiness. See the recovery sequence below.
-- **Current evidence** · 39 fast tests, ten Edge checks, a clean cached installation and all 360 full-size source frames passed. Video-dependent verification remains open.
+- **Stage** · M4, offline playback. M1 through M3 verified.
+- **Active task** · None.
+- **Next action** · Start T08 by writing an offline activation test that copies only `workspace/exports/ad-b9640eec57214be1aae1b5d8094480c6/package/` into a disposable installation without source files or Vite. On a fresh checkout generate the package using [Export and inspect](README.md#export-and-inspect).
+- **Current evidence** · 39 fast tests, ten Edge checks, both media cases, full source and browser delivery tests, clean cached install and two matching full renders. See below.
 - **Last working launch** · `bun run demo` at http://127.0.0.1:5173 on Windows. Type `q` and press Enter in the terminal to stop. Both servers stopped after testing.
-- **Open blockers** · Windows denied this session access to the WinGet 9.1 folder. The inherited PATH lacks both tools. No verified MP4, normalized clip or playback package was produced. No M4 work has begun.
+- **Open blockers** · None for T08. The installed player and device simulation are still queued. Physical output and the field pilot remain unverified.
 - **Output mode** · Simulation. Any physical verification needs separate evidence.
 
 ## Task register
@@ -23,25 +23,27 @@ Use `queued`, `active`, `blocked`, `verified` or `deferred`. Mark verified only 
 | T03 | AUREL browser preview and simulated halo | verified | browser/studio.spec.ts, browser/layout.spec.ts and visual evidence below |
 | T04 | Local editing, saving, duplication and recovery | verified | tests/store.test.ts and browser/edit.spec.ts |
 | T05 | Two campaign variants from one template | verified | tests/template.test.ts, browser/variants.spec.ts and local revisions below |
-| T06 | Rendered ad and flattened-video import | blocked | WinGet permission error. Pipeline implemented. Both test:media cases stop at preflight. |
-| T07 | Lighting compiler, package and proofs | blocked | Waiting on T06 media checks. Independent math, file integrity and source proof passed. |
+| T06 | Rendered ad and flattened-video import | verified | Three consecutive bun run test:media passes under Node 24 and Bun 1.4, 61 assertions per run. |
+| T07 | Lighting compiler, package and proofs | verified | Full edits, matching uncached renders, test:delivery and clean installation below. |
 | T08 | Offline browser player and media clock | queued | — |
 | T09 | Profiles, calibration and simulated transport | queued | — |
 | T10 | Local WLED adapter and loopback tests | queued | — |
 | T11 | Simulated viewer and software release checks | queued | — |
 | F01 | On-site hardware and business-day pilot | deferred | Requires a configured installation and authorization |
 
-## Last session · M3 in progress
+## Last session · M3 verified, 2026-12-20
 
-- 2026-12-19 · Started clean on `milestone-2` at `43af34b`. M2 was committed between sessions. Reproduced the existing tests and nine browser checks. Three local projects are now present, including an additional revision-one campaign. Read all three with ProjectStore. No edits to originals, existing campaigns, examples, lockfile or installation settings. M3 changes remain uncommitted.
-- Implementation · `src/build/` contains capture, preflight, MP4 conversion, probe checks, flat sources, staging, reuse, proofing, verification and CLI. `src/core/{project,manifest}.ts` shares timing rules and defines the package reader. `src/lighting/{cinematic,compiler}.ts` shares linear cue math and compiles all three modes. `src/server/{api,cli,doctor,jobs}.ts` exposes local build and review jobs. `src/studio/{Studio,Delivery,EditFields}.tsx` and `delivery.css` add export, import and cue controls. See `package.json`, `tests/`, `browser/delivery.spec.ts`, README and docs/{AD_FORMAT,ARCHITECTURE,DECISIONS,DESIGNER,LIGHTING,TESTING}. No new package dependency.
-- Environment · Windows PowerShell 5.1, Bun 1.4.0, Node 24.19.0, Edge 159.0.4402.55. The installed WinGet directory is under `%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin`. Direct PowerShell access returned Access denied and Bun reported EPERM. Checked PATH, WinGet and ignored `workspace/tools/`. Registry access failed. An unrelated bundled ffprobe could reject an oversized system sample, but provides no encoder. No PATH, permission or global installation changes were made.
-
-### Recovery and acceptance
-
-1. Use a session with read and execute access to the installation, or place trusted standalone copies of both executables in `workspace/tools/`. Alternatively set `FFMPEG_PATH` and `FFPROBE_PATH` to accessible executable paths. Run `bun run doctor`. If Edge auto-updated, revalidate the capture pin and proof before relying on new renders.
-2. Run `bun run test:media`. Resolve any real encoder or probe issues. Check the small encode, both fit policies, running cancellation, cleanup, previous output, silent CFR and damaged input before marking T06 verified. Run `bun run test:browser` again to exercise the branch with encoder access.
-3. Follow [M3 verification](docs/TESTING.md#m3-verification) and the [PowerShell build sequence](README.md#export-and-inspect). Confirm all modes, deterministic reuse, marker movement, payload rejection, actual decoded poster and sheet, clean video and full flat import. Record the real exported path and tool versions. Only after T07 passes advance to M4, T08. Continue simulation only.
+- Started clean on `milestone-3` at `aeb181b`. The prior M3 implementation was committed between sessions. These fixes and tests remain uncommitted. No changes to examples, saved projects, lockfile, Windows settings or hardware.
+- Environment · Windows, PowerShell 7.7.1, Bun 1.4.0, Node 24.19.0, Edge 159.0.4402.55, FFmpeg and ffprobe 9.1 full with libx264. Copied the installed WinGet executables to ignored `workspace/tools/` after reproducing denied access. Sandbox logon error 1909 required approved Windows runs. A different checkout needs accessible media tools. Revalidate after an Edge update.
+- T06 · FFmpeg initially omitted color primaries and transfer tags. Set filtered frame metadata, retained strict checks and bumped the visual cache key. The new full browser round trip caught a cinematic upload saved as hybrid. New flat sources retain the selected mode. Older sources can use an explicit CLI override. Original files and old packages stay intact.
+- T06 recovery · Reopened after intermittent test timeouts and an Edge proof interruption. Playwright traces showed stalls in script injection and shutdown under Bun. D15 moves browser automation to a local Node child with one frame in flight. Canceled jobs now have to return the exact abort reason in tests. Three consecutive `bun run test:media` runs passed with both cases and 61 assertions each, including real decode, fit, damaged input, cleanup, previous output, all modes, reuse and tamper detection. Removed abandoned test directories. A diagnostic rebuild from the first browser run is under ignored `proofs/diagnostic-flat-45995391/`. CLI rebuild tests now explicitly use the disposable workspace.
+- T07 · `bun run doctor`, `bun run validate-ad ./examples/aurel`, `bun run build-ad ./examples/aurel --lighting hybrid` and `bun run inspect-ad ./workspace/exports/ad-b9640eec57214be1aae1b5d8094480c6/package` passed. Use this package for T08. Four members, silent 1080 × 1920 H.264, zero start, 30 fps, time base 1/15360, 360 frames, 108,000 RGB bytes, clean poster at 255. Review `proofs/approval.png` beside the package.
+- Full edits · In an ignored copy raised bloom intensity from 0.55 to 0.8 at revision 2. Export `ad-486d0b61e2ed4659adfdc50f8d9bb6b9` reused identical video and poster hashes with new RGB. At revision 3 moved glintExit to 195. Export `ad-4325a46bdcaa4400a6c53781394919fd` regenerated both tracks. Right-center zone 33 red at frames 180 and 195 changed from 248/209 to 177/248. Decoded right-edge mean red near the trail changed from 191/146 to 71/191. The reference seam mean absolute RGB difference was 0.67 out of 255.
+- Checks · `bun run check` passed strict types, 39 tests and Vite build. `bun run test:browser` passed ten checks, including cancellation and all 360 observed frame positions in the loop sample. `bun run test:render` passed 360 full-size source captures and ten assertions. `bun run test:delivery` passed the real clean loop, seek, both 1920 × 1080 imports, cinematic fades, byte-preserved originals, matching CLI rebuilds and unchanged layered artwork.
+- Visual review · Inspected the source and decoded approval sheets, clean peak, WebP poster, cue edit, export error, contain and crop proofs. The glint reaches the right wall at six seconds, labels sit outside the screens, and the clean clip has no wall. The offer remains readable at 255. Contain retains the full composition with bars. Center crop removes the wordmark and offer on this portrait-to-landscape conversion.
+- Paths · `src/build/{capture,edge,delivery,flat,media,proofs}.ts`, `src/server/doctor.ts`, `tests/{capture,delivery,render}.integration.ts`, `tests/media.test.ts`, `browser/full-delivery.spec.ts`, package.json, README, STATUS and docs/{ARCHITECTURE,DECISIONS,DESIGNER,TESTING}. No new package dependencies.
+- Repeated the full build in an empty `STUDIO_WORKSPACE`. Package `ad-555228a6f86a4297bbf0f6910621c774` passed inspection and matched the reference SHA-256 hashes for video, RGB, poster and approval sheet exactly. Manifest IDs are intentionally different.
+- Clean setup · Temporary copy with `BUN_INSTALL_CACHE_DIR` pointed at the existing `node_modules/.cache` and explicit tool paths to the local copies. `bun install --frozen-lockfile` installed 35 packages. `bun run doctor`, `bun run check`, `bun run test:browser --grep "saved cue edits"` and `bun run test:media` passed. Registry installation remains untested. `git diff --check` passed with Windows line-ending warnings. Only source, tests and documentation are in the change set.
 
 ## Previous session · M2
 
@@ -53,7 +55,7 @@ Use `queued`, `active`, `blocked`, `verified` or `deferred`. Mark verified only 
 
 ## Evidence log
 
-- 2026-12-19 T06/T07 partial · `bun run doctor` reports both tools missing for export. `bun run test:media` failed both integration cases at preflight. `bun run build-ad ./examples/aurel --lighting hybrid` stopped there too. No directory was published. `inspect-ad` on a real export and the successful review flow remain untested. No physical checks.
+- 2026-12-19 T06/T07 partial · The previous run stopped at media preflight. Resolved above. The workspace had three local projects, including an additional revision-one campaign.
 - 2026-12-19 T06/T07 partial · `bun run validate-ad ./examples/aurel`, `bun run check` (39 passed, strict types, production build), `bun run test:browser` (10 passed, missing-tool branch), `bun run test:render` (360 source frames in about 28 seconds, 10 assertions) and `git diff --check` passed. A shared timing refactor initially changed the missing-marker diagnostic. Restored scene validation order and the existing regression test passed unchanged. A fresh temporary copy with cached `bun install --frozen-lockfile` passed check and `bun run test:browser --grep "saved cue edits"`. Removed that temporary copy. No servers left running.
 - 2026-12-19 visual review · Inspected `proofs/cue-edit.png`, `proofs/export-dialog.png` and `proofs/source-wall.png`. Edited cue moved spill left. The reference source sheet shows the glint at 120, right-side trail and bloom at 180, readable offer at 255 and consistent framing across the seam. Exact clean PNG at 180 survives changing cue intensity and changes when the marker moves to 195. The cinematic source sheet is separate from pending final hybrid approval. Track length, edge traversal, smoothing, synthetic file corruption, binary streaming and child cancellation passed independently of FFmpeg.
 

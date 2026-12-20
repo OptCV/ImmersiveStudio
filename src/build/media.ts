@@ -21,6 +21,10 @@ const inputFlags = [
   "-f",
   "mov",
 ];
+// FFmpeg 9.1 can drop stream-level primaries and transfer tags on PNG input.
+// Attach them to the filtered frames before handing them to libx264.
+const outputColor =
+  "setparams=range=limited:colorspace=bt709:color_primaries=bt709:color_trc=bt709";
 export const encoding = [
   "-an",
   "-sn",
@@ -188,16 +192,21 @@ export function checkTiming(
   const [num, den] = (v.time_base ?? "").split("/").map(Number);
   const step = den / (num * fps);
   if (
+    v.color_space !== "bt709" ||
+    v.color_primaries !== "bt709" ||
+    v.color_transfer !== "bt709" ||
+    v.color_range !== "tv"
+  )
+    throw Error(
+      "Expected limited-range BT.709 matrix, primaries and transfer tags. Check the FFmpeg build.",
+    );
+  if (
     list.length !== 1 ||
     v.pix_fmt !== "yuv420p" ||
     width !== target.width ||
     height !== target.height ||
     v.start_pts !== 0 ||
     v.avg_frame_rate !== fps + "/1" ||
-    v.color_space !== "bt709" ||
-    v.color_primaries !== "bt709" ||
-    v.color_transfer !== "bt709" ||
-    v.color_range !== "tv" ||
     !Number.isSafeInteger(step) ||
     step <= 0 ||
     timestamps.some(
@@ -207,7 +216,7 @@ export function checkTiming(
     (target.frameCount !== undefined && target.frameCount !== timestamps.length)
   )
     throw Error(
-      "Video failed silent CFR, color, size, frame count or timestamp checks.",
+      "Video failed silent CFR, pixel format, size, frame count or timestamp checks.",
     );
   return {
     width,
@@ -257,12 +266,13 @@ export async function normalizeVideo(
   const filter = [
     "setpts=PTS-STARTPTS",
     "fps=" + target.fps,
-    "scale=" + width + ":" + height + ":out_color_matrix=bt709",
+    "scale=" + width + ":" + height + ":out_color_matrix=bt709:out_range=tv",
     "format=yuv420p",
     fit === "contain"
       ? "pad=" + frame + ":" + x + ":" + y
       : "crop=" + frame + ":" + -x + ":" + -y,
     "setsar=1",
+    outputColor,
   ];
   run.report("Normalizing", 0, 1);
   await command(run, [
@@ -318,7 +328,8 @@ export async function encode(
       "-i",
       "pipe:0",
       "-vf",
-      "scale=out_color_matrix=bt709,format=yuv420p,setsar=1",
+      "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1," +
+        outputColor,
       ...encoding,
       "-n",
       video,

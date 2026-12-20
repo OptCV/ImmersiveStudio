@@ -13,7 +13,15 @@ console.log(
   "· React",
   dependencies.react,
 );
-console.log("Capture requires Edge", renderer);
+const node = Bun.which("node");
+console.log(
+  "Capture requires Edge",
+  renderer,
+  "and Node 24 ·",
+  node
+    ? Bun.spawnSync([node, "--version"]).stdout.toString().trim()
+    : "node missing on PATH",
+);
 for (const name of ["ffmpeg", "ffprobe"] as const) {
   const tool = locate(name);
   console.log(

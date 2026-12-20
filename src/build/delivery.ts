@@ -78,7 +78,7 @@ function visualKey(tools: Tools, ...data: unknown[]) {
   return (
     "visual-" +
     createHash("sha256")
-      .update(JSON.stringify([1, tools.versions, encoding, renderer, ...data]))
+      .update(JSON.stringify([2, tools.versions, encoding, renderer, ...data]))
       .digest("hex") +
     ".json"
   );
@@ -90,6 +90,7 @@ async function render(
   stage: string,
   video: string,
   input: string | Import,
+  mode?: Mode,
 ) {
   if (typeof input !== "string") {
     const dir = localDir(stage, "source");
@@ -115,7 +116,7 @@ async function render(
           flat.target,
           flat.fit,
         );
-    return { doc: flat.save(timing.frameCount), area, key };
+    return { doc: flat.save(timing.frameCount, mode), area, key };
   }
   const dir = realpathSync(input);
   const flat =
@@ -203,6 +204,7 @@ export async function deliver(
       stage,
       video,
       input,
+      mode,
     );
     const { campaign: c, lighting } = doc;
     lighting.mode = modeSchema.parse(mode ?? lighting.mode);

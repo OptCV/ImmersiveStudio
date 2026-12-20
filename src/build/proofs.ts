@@ -2,7 +2,7 @@ import { PNG } from "pngjs";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Lighting, Campaign } from "../core/schema";
-import { script, inBrowser } from "./capture";
+import { script, inBrowser, renderer } from "./capture";
 import type { Run } from "./tools";
 import type {} from "./sheet";
 export function still(rgb: Uint8Array, width: number, height: number) {
@@ -51,11 +51,10 @@ export async function proofs(
     layout,
     frames,
   };
-  const png = await inBrowser(run, await script("sheet"), (page) =>
-    page.evaluate((data) => window.approval(data), input),
-  );
-  writeFileSync(
-    join(dir, "proofs", "approval.png"),
-    Buffer.from(png, "base64"),
+  await inBrowser(
+    run,
+    { renderer, code: await script("sheet"), proof: input },
+    1,
+    async (png) => writeFileSync(join(dir, "proofs", "approval.png"), png),
   );
 }

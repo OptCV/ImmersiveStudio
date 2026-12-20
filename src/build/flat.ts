@@ -53,7 +53,10 @@ export function beginFlat(dir: string, { options, bytes }: Import) {
     height: wide ? 1080 : 1920,
     fps: 30,
   };
-  function save(frameCount: number) {
+  function save(
+    frameCount: number,
+    mode: z.infer<typeof lightingSchema.shape.mode> = "hybrid",
+  ) {
     const campaign = flatSchema.parse({
       format: "immersive-source",
       version: "1.0.0",
@@ -84,7 +87,7 @@ export function beginFlat(dir: string, { options, bytes }: Import) {
     });
     const lighting = lightingSchema.parse({
       role: "environmentalLighting",
-      mode: "hybrid",
+      mode,
       layout: wide ? [32, 18, 32, 18] : [18, 32, 18, 32],
       baseColor: "#000000",
       sampleDepth: 0.04,
