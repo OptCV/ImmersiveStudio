@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "bun src/server/dev.ts",
     "demo": "bun src/server/demo.ts",
+    "build:player": "bun build src/player/review.tsx --target=browser --production --outdir=player-dist && bun build src/server/player.ts --target=bun --minify --outdir=player-dist",
+    "play-ad": "bun player-dist/player.js",
+    "test:player": "bun run build:player && bun test ./tests/player.integration.ts",
     "doctor": "bun src/server/doctor.ts",
     "validate-ad": "bun src/server/cli.ts validate",
     "create-ad": "bun src/server/cli.ts create",
@@ -18,7 +21,7 @@
     "test": "bun test tests",
     "test:browser": "bun browser/run.ts",
     "test:delivery": "STUDIO_TEST_DELIVERY=1 bun browser/run.ts full-delivery.spec.ts",
-    "check": "bun run typecheck && bun run test && bun run build"
+    "check": "bun run typecheck && bun run test && bun run build && bun run build:player"
   },
   "dependencies": {
     "@fontsource/newsreader": "5.3.0",

@@ -53,6 +53,12 @@ Use this order for both a calibrated simulator and a physical adapter.
 
 Invalidate stale callbacks and messages on seek, loop, source switch or restart. Skip missed frames. Resync after a stall. During physical pause or prolonged stall use a conservative idle or dim state with a bounded timeout. On stop or disconnect, send a best-effort blackout and document controller-side fallback. A failed controller must not stop the video.
 
+## Simulation behavior
+
+The two bundled version 1 simulator profiles use 18/32/18/32 and 36/64/36/64 physical slots. Each profile sets unit gains and a 0.25 ceiling. Interpolate unrounded RGB8 values per edge, apply gains clamped to the channel range, round the scaled result and enforce the integer ceiling. The same code maps the package, four-edge test and single traveling point. Travel completes one circuit per video duration. Changing settings starts a new epoch. Offsets accept whole milliseconds from −2000 through 2000. A profile switch resets compensation to the profile default.
+
+Wire order is the received RGB buffer. Wiring dots map those bytes back to front-view positions with LED zero highlighted. Both diagnostics scale displayed colors relative to the ceiling for visibility. The numerical peak is measured before display scaling. Pause, a detected stall or injected failure produces black. The service checks inactivity every 250 ms, zeros samples older than 1500 ms and closes sessions after five seconds without valid contact. A two-second heartbeat keeps a paused session open without changing its samples. Slow mode waits 300 ms and sends the newest pending sample. No controller traffic is involved.
+
 ## Transport boundaries
 
 Use simulation until the hardware task. A local Bun adapter may send unicast DDP to a configured WLED controller on UDP port 4048. WLED does not act on optional DDP timecodes, so schedule output at the sender. Implement packet sizing, channel-byte offsets, correct ordering, sequence and final push using the published specification. Verify multipart reassembly with an independently checked local receiver. Do not infer real delivery from a successful socket write.

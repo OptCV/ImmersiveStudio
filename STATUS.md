@@ -4,12 +4,12 @@ This is the single working handoff. Edit it as work progresses. Keep the task ID
 
 ## Resume here
 
-- **Stage** · M4, offline playback. M1 through M3 verified.
+- **Stage** · M5, installation software and reuse proof. M1 through M4 verified.
 - **Active task** · None.
-- **Next action** · Start T08 by writing an offline activation test that copies only `workspace/exports/ad-b9640eec57214be1aae1b5d8094480c6/package/` into a disposable installation without source files or Vite. On a fresh checkout generate the package using [Export and inspect](README.md#export-and-inspect).
-- **Current evidence** · 39 fast tests, ten Edge checks, both media cases, full source and browser delivery tests, clean cached install and two matching full renders. See below.
-- **Last working launch** · `bun run demo` at http://127.0.0.1:5173 on Windows. Type `q` and press Enter in the terminal to stop. Both servers stopped after testing.
-- **Open blockers** · None for T08. The installed player and device simulation are still queued. Physical output and the field pilot remain unverified.
+- **Next action** · Begin T10 by writing a loopback-only DDP receiver test that reconstructs a long synthetic strip and checks channel order, offsets, sequence and final push per [TESTING.md](docs/TESTING.md).
+- **Current evidence** · 46 fast tests, ten Studio browser checks, full render, media, delivery and standalone Player suites passed. See M4 below.
+- **Last working launch** · `bun run demo` at http://127.0.0.1:5173 or build with `bun run build:player` and run `bun run play-ad ./workspace/exports/ad-b9640eec57214be1aae1b5d8094480c6/package --simulate` at http://127.0.0.1:5174. See [README](README.md) to export on another workstation. Both services stopped.
+- **Open blockers** · None for software. Physical output and the field pilot remain unverified.
 - **Output mode** · Simulation. Any physical verification needs separate evidence.
 
 ## Task register
@@ -23,15 +23,27 @@ Use `queued`, `active`, `blocked`, `verified` or `deferred`. Mark verified only 
 | T03 | AUREL browser preview and simulated halo | verified | browser/studio.spec.ts, browser/layout.spec.ts and visual evidence below |
 | T04 | Local editing, saving, duplication and recovery | verified | tests/store.test.ts and browser/edit.spec.ts |
 | T05 | Two campaign variants from one template | verified | tests/template.test.ts, browser/variants.spec.ts and local revisions below |
-| T06 | Rendered ad and flattened-video import | verified | Three consecutive bun run test:media passes under Node 24 and Bun 1.4, 61 assertions per run. |
-| T07 | Lighting compiler, package and proofs | verified | Full edits, matching uncached renders, test:delivery and clean installation below. |
-| T08 | Offline browser player and media clock | queued | — |
-| T09 | Profiles, calibration and simulated transport | queued | — |
+| T06 | Rendered ad and flattened-video import | verified | Edge .72 revalidated with test:render, test:media and test:delivery below. |
+| T07 | Lighting compiler, package and proofs | verified | Fresh export passed inspect-ad and matched the four M3 outputs below. |
+| T08 | Offline browser player and media clock | verified | bun test tests/player.test.ts and bun run test:player passed against the four-member M3 reference in a standalone installation. See docs/OPERATOR.md. |
+| T09 | Profiles, calibration and simulated transport | verified | tests/simulator.test.ts and browser/player.ts via test:player. Both profiles, slow and failed receiver, recovery and stop passed. |
 | T10 | Local WLED adapter and loopback tests | queued | — |
 | T11 | Simulated viewer and software release checks | queued | — |
 | F01 | On-site hardware and business-day pilot | deferred | Requires a configured installation and authorization |
 
-## Last session · M3 verified, 2026-12-20
+## Last session · M4 verified, 2026-12-20
+
+- Started clean on `milestone-3` at `608322d`. Rechecked the prior 39 tests and inspected the M3 package before resuming T08. M4 changes remain uncommitted. No dependency, lockfile, reference, saved project, existing export or Windows startup changes.
+- T08 · Standalone Bun Player installs a verified copy, checks H.264 timing, probes decoding before activation and recovers a previous selection. Player supports range seeks, presented-frame lighting, fallback timing, review, fullscreen and a clean kiosk. See [operator instructions](docs/OPERATOR.md) and D16. `bun test tests/player.test.ts` passed two cases.
+- T09 · Both profiles map the same track to 300 or 600 bytes. Tested offsets, corners, travel, channel ceiling 63, pause, idle, stop, stale messages, exclusivity and transport faults. `bun test tests/simulator.test.ts` passed five cases, including 1,000 submissions during a blocked send. Only the latest pending sample followed the first. See D17.
+- Regression resolved · Edge updated from 159.0.4402.55 to 159.0.4402.72. The version guard blocked fresh capture. Reopened T06 and revalidated the new exact pin per D13. `bun run doctor`, `bun run test:render` (360 frames), `bun run build-ad ./examples/aurel --lighting hybrid` in an isolated workspace and `bun run inspect-ad` passed. Compared the source sheet, video, RGB, poster and approval sheet byte for byte against the .55 reference. All matched. The new ID is `ad-cb1c6ccf65a74922824ed40745777852` under ignored `proofs/edge72-a666f87b618147b2912bd1c4948547d8/exports/`.
+- Checks · `bun run check` passed strict types, 46 tests with 543 assertions and both builds. `bun run test:browser` passed ten cases. `bun run test:media` passed both cases with 61 assertions. `bun run test:delivery` passed the complete browser round trip. `bun run test:player` passed with the M3 package, the new export and a fresh default fixture. Its 42 assertions and Edge walkthrough cover real ranges, seeking, loop, kiosk, lighting loss, corrupted transfers, restart, rollback and simulation. Offline testing blocked nonlocal browser traffic. Physical disconnection was not tested. `git diff --check` passed with Windows line-ending warnings.
+- Visual review · Inspected `proofs/source-wall.png` and `proofs/player-{review,offer,kiosk,narrow,corners,reversed}.png`. Kiosk showed only fitted video. Red, green, blue and white stayed on the same edges while the wire order reversed.
+- Clean setup · Windows, Bun 1.4.0, Node 24.19.0, FFmpeg and ffprobe 9.1. In a fresh temporary copy with local tool paths and the existing Bun cache, `bun install --frozen-lockfile` installed 35 packages. `bun run check` and default `bun run test:player` passed. Registry installation remains untested. Windows sandbox logon error 1909 required approved local runs for final checks.
+- Launch · The command above with isolated `PLAYER_HOME` returned the M3 ID and simulation-only health. Windows denied the interactive terminal, so the `q` shortcut was not exercised this session. Stopped the matching smoke process directly and confirmed ports 5173 and 5174 were free. No controller connected or physical timing measured.
+- Paths · `src/player/`, `src/devices/`, `src/lighting/{mapping,track}.ts`, `src/server/{files,installation,movie,payload,player,simulation,store}.ts`, `src/build/{capture,media,package}.ts`, `tests/{player.test,player.integration,simulator.test}.ts`, `browser/player.ts`, package.json, .gitignore, README, STATUS and docs/{ARCHITECTURE,DECISIONS,LIGHTING,OPERATOR,TESTING}. Shared file and package checks retain the existing exports. Production bundles and proof media stay ignored.
+
+## Previous session · M3 verified, 2026-12-20
 
 - Started clean on `milestone-3` at `aeb181b`. The prior M3 implementation was committed between sessions. These fixes and tests remain uncommitted. No changes to examples, saved projects, lockfile, Windows settings or hardware.
 - Environment · Windows, PowerShell 7.7.1, Bun 1.4.0, Node 24.19.0, Edge 159.0.4402.55, FFmpeg and ffprobe 9.1 full with libx264. Copied the installed WinGet executables to ignored `workspace/tools/` after reproducing denied access. Sandbox logon error 1909 required approved Windows runs. A different checkout needs accessible media tools. Revalidate after an Edge update.

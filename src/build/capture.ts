@@ -5,7 +5,7 @@ import { files, type Source } from "../core/source";
 import { read } from "../server/store";
 import type { Run } from "./tools";
 import type {} from "./canvas";
-export const renderer = "159.0.4402.55";
+export const renderer = "159.0.4402.72";
 export async function script(name: string) {
   const result = await Bun.build({
     target: "browser",

@@ -4,7 +4,7 @@
 
 A creator prepares a layered ad in a browser. A local builder renders it and calculates the light for the wall around the monitor. The display runs the approved package offline. The editable layers stay available for new products, new campaigns and future interactive scenes.
 
-The original **AUREL · Golden Hour** opens read-only. Make a copy to edit artwork, copy, timing and lighting. Studio saves local revisions and exports layered campaigns or flattened MP4 footage. The editor wall shows a cinematic simulation. The approval sheet shows the final lighting calculated for the exported video. Physical output is disabled. Installed playback belongs to M4. See [STATUS.md](STATUS.md) for current verification.
+The original **AUREL · Golden Hour** opens read-only. Make a copy to edit artwork, copy, timing and lighting. Studio saves local revisions and exports layered campaigns or flattened MP4 footage. The editor wall shows a cinematic simulation. The approval sheet and [offline Player](docs/OPERATOR.md) use the final lighting calculated for the exported video. Physical output is disabled. See [STATUS.md](STATUS.md) for current verification.
 
 ## Run the studio
 
@@ -43,7 +43,7 @@ The default private workspace is `workspace/projects/`. Back up the entire works
 
 Editing and preview work without the media tools. Delivery needs local FFmpeg with libx264, ffprobe and the tested Edge build pinned in [capture.ts](src/build/capture.ts). Use trusted binaries only. Restart the terminal after installation or set `$env:FFMPEG_PATH` and `$env:FFPROBE_PATH` to full executable paths before launch. Studio also checks PATH, one WinGet Gyan full build and the project’s private `workspace/tools/` directory. Run `bun run doctor` to check discovery. A permission error requires a readable installation. Keep executable files out of campaigns.
 
-Capture and proofing use Node 24 on PATH to drive Edge 159.0.4402.55. The verified media tools are FFmpeg and ffprobe 9.1 full with libx264. If WinGet is inaccessible to Studio, place trusted copies of `ffmpeg.exe` and `ffprobe.exe` together in `workspace/tools/` under the repository root. These files stay local and are unnecessary for editing.
+Capture and proofing use Node 24 on PATH to drive Edge 159.0.4402.72. The verified media tools are FFmpeg and ffprobe 9.1 full with libx264. If WinGet is inaccessible to Studio, place trusted copies of `ffmpeg.exe` and `ffprobe.exe` together in `workspace/tools/` under the repository root. These files stay local and are unnecessary for editing.
 
 Run **Export** in Studio or use this PowerShell sequence for the bundled reference. The last output line of a successful build gives its new package directory. The guard prevents inspecting an earlier export after a failure.
 
@@ -58,6 +58,19 @@ bun run inspect-ad $build[-1]
 ```
 
 One verified local example is `workspace/exports/ad-b9640eec57214be1aae1b5d8094480c6/package/`. Each run creates a new ID. Generated packages are absent from a fresh checkout. Transfer only the four files inside `package/`. Keep the sibling `proofs/approval.png` with the review record. A flattened upload also creates a private `source/` containing the unchanged MP4, campaign and cues. The builder accepts either kind of source directory. See the [designer guide](docs/DESIGNER.md) and [test procedure](docs/TESTING.md#m3-verification).
+
+## Run the offline Player
+
+After the export above, run these commands from the repository root in the same PowerShell window.
+
+```powershell
+bun run build:player
+bun run play-ad $build[-1] --simulate
+```
+
+Open [package review](http://127.0.0.1:5174/). Choose **Wiring**, **Start simulation** and **Play** to test LED mapping. **Fullscreen** shows only the video. Escape returns to review. Type `q` and press Enter in the terminal to stop the service. Restart with `bun run play-ad --simulate`. For this workstation the verified example can also be loaded directly with `bun run play-ad ./workspace/exports/ad-b9640eec57214be1aae1b5d8094480c6/package --simulate`.
+
+To install on another display, take only the three files in `player-dist/` and the four in the approved `package/`. See the [operator guide](docs/OPERATOR.md) for layout, Windows launch, recovery, simulator limits and calibration checks. Keep private player data separate from both directories.
 
 ## Resume in any later session
 
@@ -83,6 +96,7 @@ Inspect the working tree and STATUS.md. Recover any partial work before adding f
 | How should each session work? | [Agent instructions](AGENTS.md) |
 | What works now and what comes next? | [Current state](STATUS.md) and [task sequence](docs/ROADMAP.md) |
 | What will a designer see? | [Product and editor](docs/PRODUCT.md) and [sample campaign](docs/AUREL.md) |
+| How do I run the display? | [Player installation and simulation](docs/OPERATOR.md) |
 | Where does code belong? | [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/DECISIONS.md) |
 | What does the data mean? | [Ad format](docs/AD_FORMAT.md) and [lighting](docs/LIGHTING.md) |
 | What counts as a passing result? | [Tests and installation checks](docs/TESTING.md) |
@@ -93,20 +107,23 @@ The [AUREL project](examples/aurel/campaign.json), [scene](examples/aurel/scene.
 
 ## Verification
 
-Stop any running preview first. `check` runs strict TypeScript, Bun tests and the Vite production build. Run `bun run build` for the client bundle alone. The separate Playwright suite starts and closes the built demo, exercises the real UI and writes screenshots and a labeled contact sheet under ignored `proofs/`.
+Stop any running preview and Player first. `check` runs strict TypeScript, Bun tests and both production builds. Run `bun run build` for the Studio client alone. The separate Playwright suite starts and closes the built demo, exercises the real UI and writes screenshots and a labeled contact sheet under ignored `proofs/`.
 
 ```powershell
 bun run check
 bun run test:browser
 ```
 
-For delivery verification, run these additional suites one at a time. Source capture requires the pinned Edge build. The last two also require the media tools.
+For delivery and playback verification, run these additional suites one at a time. Source capture requires the pinned Edge build. Media and delivery tests also require FFmpeg and ffprobe, as does generating the default Player fixture.
 
 ```powershell
 bun run test:render
 bun run test:media
 bun run test:delivery
+bun run test:player
 ```
+
+`test:player` normally exports a new reference fixture. To use an existing unmodified AUREL hybrid package, set `$env:PLAYER_TEST_PACKAGE` to its package directory. This lets the test skip fixture rendering. The test itself uses a disposable standalone installation and installed Edge with nonlocal requests blocked.
 
 The browser tests use installed Edge on Windows. For the Playwright-managed Chromium browser, run `bunx playwright install chromium` during setup and set `$env:STUDIO_BROWSER = 'chromium'` before testing. Normal preview requires no automation setup.
 

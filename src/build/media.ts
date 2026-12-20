@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Run, Tools } from "./tools";
 import { campaignSchema } from "../core/schema";
-export const videoLimit = 128 * 1024 * 1024;
+export { videoLimit } from "../server/payload";
 export const fitSchema = z.enum(["crop", "contain"]);
 export type Fit = z.infer<typeof fitSchema>;
 export const geometry = campaignSchema.shape.canvas.pick({

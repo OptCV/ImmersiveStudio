@@ -2,14 +2,13 @@ import {
   existsSync,
   lstatSync,
   realpathSync,
-  readFileSync,
   writeFileSync,
   mkdirSync,
   readdirSync,
   renameSync,
   rmSync,
 } from "node:fs";
-import { resolve, join, relative, isAbsolute, sep } from "node:path";
+import { resolve, join } from "node:path";
 import { z } from "zod";
 import {
   bindImage,
@@ -21,6 +20,8 @@ import {
 } from "../core/source";
 import { fileAsset, imageId, type FileAsset } from "../core/schema";
 import { checkWorking, maxUpload, prepareImage } from "./images";
+import { StoreError, within, read, readJSON } from "./files";
+export { StoreError, within, read, readJSON };
 
 export const projectId = z.string().regex(/^p-[a-f0-9]{32}$/);
 const pointer = z.strictObject({
@@ -29,56 +30,11 @@ const pointer = z.strictObject({
 });
 const uid = () => crypto.randomUUID().replaceAll("-", "");
 const json = (v: unknown) => JSON.stringify(v, null, 2) + "\n";
-export class StoreError extends Error {
-  constructor(
-    message: string,
-    readonly status: 400 | 404 | 409 | 500 = 400,
-  ) {
-    super(message);
-  }
-}
 function conflict(): never {
   throw new StoreError(
     "A newer revision exists. Reopen the saved version or save a separate copy.",
     409,
   );
-}
-export function within(base: string, ...parts: string[]) {
-  if (lstatSync(base).isSymbolicLink())
-    throw new StoreError("Linked paths are not supported");
-  const file = resolve(base, ...parts);
-  const path = relative(base, file);
-  if (isAbsolute(path) || path.split(sep).includes(".."))
-    throw new StoreError("Invalid local path");
-  let cursor = base;
-  for (const part of path.split(sep)) {
-    cursor = join(cursor, part);
-    try {
-      const stat = lstatSync(cursor);
-      if (stat.isSymbolicLink() || (stat.isFile() && stat.nlink > 1))
-        throw new StoreError("Linked paths are not supported");
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
-    }
-  }
-  return file;
-}
-export function read(base: string, path: string, max = 512 * 1024) {
-  const file = within(base, path);
-  if (!existsSync(file))
-    throw new StoreError("Missing project file " + path, 404);
-  const stat = lstatSync(file);
-  if (!stat.isFile() || stat.size > max)
-    throw new StoreError("Invalid size or type for " + path);
-  return readFileSync(file);
-}
-export function readJSON(base: string, path: string): unknown {
-  try {
-    return JSON.parse(read(base, path).toString("utf8"));
-  } catch (e) {
-    if (e instanceof StoreError) throw e;
-    throw new StoreError("Invalid JSON in " + path);
-  }
 }
 function write(base: string, path: string, value: string | Uint8Array) {
   const dest = within(base, path);
