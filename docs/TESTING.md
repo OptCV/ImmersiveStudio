@@ -35,6 +35,13 @@ Run `bun run check` for fast checks. With port 5173 free, run `bun run test:brow
 4. Move the shared exit marker to 195. Check the cue peak and trail at 6.5 seconds. Reset to 180. Step across the end of the loop, then inspect the motion at normal speed. At 255 hide branding without disturbing the product.
 5. Test Space, arrows, Home and focus handling. Check that the current frame, slider, artwork and light stay synchronized. Note visible defects and verify fixes after refresh.
 
+## M2 repeatable checks
+
+- `bun test tests/store.test.ts tests/template.test.ts` exercises local HTTP and temporary stores, including paths with spaces, restart, bad uploads, junctions, missing files, exact original bytes, stale writes and a forced interruption between revision rename and pointer publication. CLI fixtures include product, background and logo overrides. Golden Hour must normalize to the reference.
+- `bun run test:browser` uses a disposable workspace. The editing tests exercise both tabs, saving a conflicted draft to a separate ID, reload, undo, redo and an unsaved-change warning. The synthetic product has an internal hole. The reflection must respect that hole through save and reload.
+- Review `proofs/golden-hour.png`, `blue-hour.png`, `blue-mask.png`, `blue-peak.png`, `cutout.png`, `landscape.png`, `landscape-peak.png` and `narrow-editor.png`. Compare baseline, outline, label, shadow, copy and light. The browser checks the bottom occupied pixel of both portrait silhouettes and compares the landscape ratio at the different backing sizes.
+- Run the creation commands in the [README](../README.md). Validate the printed directories, restart Studio and reopen both through Projects. Creation always adds new local campaigns. Set `STUDIO_WORKSPACE` to a temporary directory for disposable checks.
+
 ## Exact numerical checks
 
 | Input | Expected result |

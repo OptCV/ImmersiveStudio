@@ -52,6 +52,14 @@ Both [warm](../examples/briefs/golden-hour.json) and [cool](../examples/briefs/b
 
 Validate structure with Zod at every import boundary. Derive TypeScript types. Then validate cross-file semantics. Check resource limits, finite numbers, duplicate IDs, unresolved colors or bindings, cycles, marker positions, bounds, alpha expectations, decoded dimensions, timing and file containment. Return a precise error such as “scene.json · reflection · subjectId refers to missing element hero”. Use warnings for issues a designer can intentionally accept. Block invalid or unsafe inputs.
 
+### M2 reader and compatibility
+
+The fragrance editor uses the existing layered 1.0.0 documents and named JSON members. No migration is needed for the reference or either original brief. Readers predating M2 can open built-in portrait sources. Use the M2 reader for file assets, logo artwork and landscape. The CLI validates a revision directory independently of its workspace. Workspace IDs, revision directories and current pointers are assigned by the service.
+
+An image registry entry omits `generator` and carries an `img-` ID followed by 32 lowercase hexadecimal digits. The working `path` is `assets/<id>.png`. The unchanged `original` is `originals/<id>.<format>`, where format is png, jpeg or webp. `mediaType` describes the original. `width` and `height` describe the working image. `credit` is a source note. `usage` must match the attached role, one of subject, branding or background. A logo replaces the wordmark element with a branding asset retaining its element ID. Product bindings still refer to the hero element.
+
+The optional brief field `aspect` defaults to portrait. Landscape uses 1920 × 1080, a 32/18/32/18 clockwise layout, left-aligned grouping of centered copy and a right-hand subject. Both arrangements retain a 71% baseline. For all four cues the light color comes from the palette. Intensities scale in proportion to the reference 0.55 bloom. Base channels scale by the new tint relative to the warm tint. See the [designer guide](DESIGNER.md) for the optional CLI-only image list and ID fields. The HTTP API accepts direct image uploads separately and never resolves a client-supplied brief path.
+
 ## Compiled playback v1
 
 A published directory contains exactly `manifest.json`, `video.mp4`, `lighting.rgb` and `poster.webp`. A separate proof directory holds the annotated contact sheet and any diagnostics. A player installation must not require campaign sources or FFmpeg for normal playback. Give each export its own package ID even if the same source revision is compiled with different lighting modes.

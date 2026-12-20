@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import source from "../../examples/aurel/campaign.json";
-import scene from "../../examples/aurel/scene.json";
-import cues from "../../examples/aurel/cues.json";
+import { useEditor, type Editor } from "./useEditor";
+import { Library } from "./Library";
+import { Campaign } from "./Campaign";
+import { EditFields } from "./EditFields";
 import { validateProject, type Project } from "../core/project";
 import type { Role } from "../core/schema";
 import { Health } from "./Health";
@@ -10,6 +11,7 @@ import { Monitor } from "./Monitor";
 import { Timeline, timeCode } from "./Timeline";
 import { useTransport } from "./useTransport";
 import "./style.css";
+import "./editing.css";
 
 const labels = {
   background: "Background",
@@ -23,7 +25,6 @@ const roles = Object.keys(labels) as Role[];
 const pretty = (id: string) =>
   id === "cta" ? "CTA" : id[0].toUpperCase() + id.slice(1).replaceAll("-", " ");
 const percent = (n: number) => +(100 * n).toFixed(2) + "%";
-const reference = source.markers.glintExit;
 
 function details(project: Project, id: string) {
   const el = project.layers.find((l) => l.element.id === id)?.element;
@@ -74,7 +75,15 @@ function details(project: Project, id: string) {
     },
   };
 }
-function Properties({ project, id }: { project: Project; id: string }) {
+function Properties({
+  project,
+  id,
+  editor,
+}: {
+  project: Project;
+  id: string;
+  editor: Editor;
+}) {
   const { role, kind, rows } = details(project, id);
   return (
     <section className="properties">
@@ -87,6 +96,7 @@ function Properties({ project, id }: { project: Project; id: string }) {
           <small>{kind}</small>
         </div>
       </div>
+      {!editor.readonly && <EditFields id={id} editor={editor} />}
       <dl>
         {Object.entries(rows).map(([k, v]) => (
           <div key={k}>
@@ -102,12 +112,23 @@ function Properties({ project, id }: { project: Project; id: string }) {
   );
 }
 export function Studio() {
+  const editor = useEditor();
+  return <Document key={editor.generation} editor={editor} />;
+}
+function Document({ editor }: { editor: Editor }) {
+  const { campaign: source, scene, lighting: cues } = editor.source;
+  const reference = source.markers.glintExit;
   const [marker, setMarker] = useState(reference);
+  useEffect(() => setMarker(reference), [reference]);
   const project = useMemo(() => {
     try {
       return validateProject(
         { ...source, markers: { ...source.markers, glintExit: marker } },
-        scene,
+        {
+          elements: scene.elements.map((el) =>
+            el.kind === "text" && !el.content ? { ...el, content: " " } : el,
+          ),
+        },
         cues,
       );
     } catch (error) {
@@ -115,7 +136,7 @@ export function Studio() {
         ? error
         : new Error("Invalid reference campaign");
     }
-  }, [marker]);
+  }, [marker, source, scene, cues]);
   if (project instanceof Error)
     return (
       <section role="alert">
@@ -124,15 +145,18 @@ export function Studio() {
         <button onClick={() => location.reload()}>Reload source</button>
       </section>
     );
-  return <Workspace project={project} setMarker={setMarker} />;
+  return <Workspace project={project} setMarker={setMarker} editor={editor} />;
 }
 function Workspace({
   project,
   setMarker,
+  editor,
 }: {
   project: Project;
   setMarker: (n: number) => void;
+  editor: Editor;
 }) {
+  const reference = editor.source.campaign.markers.glintExit;
   const [resetId, resetView] = useState(0);
   const marker = project.campaign.markers.glintExit;
   const { campaign, lighting, layers } = project;
@@ -180,10 +204,11 @@ function Workspace({
           </svg>
           <span>Immersive Studio</span>
         </div>
-        <h1>{campaign.title}</h1>
+        <h1 title={campaign.title}>{campaign.title}</h1>
         <small className="revision">
           Rev {String(campaign.revision).padStart(2, "0")}
         </small>
+        <Library editor={editor} />
         <div className="right">
           <Health />
           <span className="source">
@@ -314,9 +339,14 @@ function Workspace({
             );
           })}
         </div>
+        {!editor.readonly && <Campaign editor={editor} />}
         <div className="note">
           <span>
-            {altered ? "Temporary preview changes" : "Read-only reference"}
+            {altered
+              ? "Temporary preview changes"
+              : editor.readonly
+                ? "Read-only reference"
+                : "Inspection only · visibility and solo"}
           </span>
           <button
             onClick={() => {
@@ -335,6 +365,7 @@ function Workspace({
         </div>
       </aside>
       <Monitor
+        images={editor.images}
         key={resetId}
         project={project}
         frame={clock.frame}
@@ -356,7 +387,7 @@ function Workspace({
             <Icon name="close" />
           </button>
         </h2>
-        <Properties project={project} id={selected} />
+        <Properties project={project} id={selected} editor={editor} />
         <section className="marker">
           <h3>
             <Icon name="link" size={16} />
@@ -406,7 +437,7 @@ function Workspace({
               Set 195
             </button>
             <button
-              title="Reset glintExit to 180"
+              title={"Reset glintExit to " + reference}
               aria-label="Reset marker"
               onClick={() => jump(reference)}
             >
@@ -414,6 +445,16 @@ function Workspace({
             </button>
           </div>
           <p>Links the glass reflection, edge trail and right-wall bloom.</p>
+          {!editor.readonly && marker !== reference && (
+            <button
+              className="primary"
+              onClick={() =>
+                editor.edit((doc) => (doc.campaign.markers.glintExit = marker))
+              }
+            >
+              Apply timing
+            </button>
+          )}
         </section>
       </aside>
       <Timeline

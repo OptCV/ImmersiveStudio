@@ -88,6 +88,16 @@ For hardware mode, use a short-lived local session tied to the current package, 
 - Save a complete immutable revision in staging, validate it, then publish its directory and atomically update a pointer on the same volume. Preserve the prior pointer on errors. Recheck the expected base revision at publish time. Ensure a canceled process ends its child jobs. Remove only its own temporary files.
 - An invalid manifest or corrupt video blocks activation. Continue the last valid package. If a previously verified light track later fails during playback, disable lighting, show an operator warning and keep healthy video going. Never show debug traces to customers.
 
+### Implemented M2 workspace
+
+The single local service owns edits. Access to project routes requires `X-Studio: editor`, a header requiring cross-origin preflight. The service disables CORS, checks the loopback Host and requires the exact Studio Origin on writes. This guards browser requests on the trusted workstation. Other local programs running as the operator are inside the trust boundary.
+
+- POST a built-in brief to create. GET and PUT use the normalized `{campaign, scene, lighting}` source. PUT wraps it in `{expectedRevision, source}`. Duplication accepts a title, expected revision and optional unsaved source to fork. It always publishes under a new ID. Conflicts on PUT return 409.
+- Upload a raw image with matching Content-Type, `usage` and `credit` query fields. GET `/api/projects/:id/assets/:key?revision=N` serves a validated working PNG only. Zero addresses staged artwork. The studio decodes before switching projects. It never displays an uploaded original directly.
+- Bound JSON inputs to 512 KiB, image uploads to 12 MiB, 16 million pixels and 8192 pixels per side. Process one upload at a time. Retain at most three active file assets per source. Normalize PNG, JPEG and WebP to PNG with a 2048-pixel maximum side. Reject empty cutouts, misplaced file IDs and links.
+- Store private work in `STUDIO_WORKSPACE` or ignored `workspace/`. Each `projects/p-…/current.json` names an immutable `r-…/` directory and revision number. Stage on the same volume, validate, rename the whole revision, recheck the base and replace the pointer in one synchronous publication step. No request can interleave publication within that service. Keep one writer per workspace. The CLI only creates new IDs.
+- Unreferenced staging files, image uploads and earlier revisions may remain on disk. Only current pointers select projects. There is no automatic pruning. Keep backups, budget for repeated copies and avoid placing private work under public or build directories.
+
 ## Rendering and publishing
 
 Use one controlled renderer to capture the clean layers by integer frame. Wait for fonts, images and local generators. Stream frames with backpressure to FFmpeg. Remove audio, specify constant fps and a compatible pixel format such as yuv420p. Verify zero-based timestamps, orientation, dimensions, frame count and decoding before computing final lighting. Do not rely on elapsed wall time or canvas screen recording for export.

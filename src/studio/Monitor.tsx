@@ -11,12 +11,14 @@ export function Monitor({
   inspection,
   full,
   expand,
+  images,
 }: {
   project: Project;
   frame: number;
   inspection: Inspection;
   full: boolean;
   expand: () => void;
+  images: ReadonlyMap<string, HTMLCanvasElement>;
 }) {
   const monitor = useRef<HTMLCanvasElement>(null);
   const wall = useRef<HTMLDivElement>(null);
@@ -29,6 +31,7 @@ export function Monitor({
   const [warning, warn] = useState("");
   const { campaign, lighting } = project;
   const { width, height } = campaign.canvas;
+  const wide = width > height;
   useLayoutEffect(() => {
     const result = evaluate(project, frame, inspection);
     // Keep the same raster path before and after pixel inspection.
@@ -37,6 +40,7 @@ export function Monitor({
         monitor.current!.getContext("2d", { willReadFrequently: true })!,
         campaign,
         result.operations,
+        images,
       ).join(", "),
     );
     drawWall(
@@ -44,6 +48,7 @@ export function Monitor({
       result.rgb,
       lighting.layout,
       false,
+      wide,
     );
     if (zones)
       drawWall(
@@ -51,8 +56,9 @@ export function Monitor({
         result.rgb,
         lighting.layout,
         true,
+        wide,
       );
-  }, [project, frame, inspection, zones, actual]);
+  }, [project, frame, inspection, zones, actual, images]);
   useLayoutEffect(() => {
     const view = wall.current!;
     view.scrollTo(
@@ -104,14 +110,14 @@ export function Monitor({
       >
         <div className="mount">
           <div
-            className="screen"
+            className={wide ? "screen landscape" : "screen"}
             style={actual ? { width, height } : undefined}
           >
             <canvas
               ref={halo}
               className="halo"
-              width="180"
-              height="250"
+              width={wide ? 250 : 180}
+              height={wide ? 180 : 250}
               aria-label="Wall simulation"
             />
             <canvas
@@ -125,8 +131,8 @@ export function Monitor({
               <canvas
                 ref={dots}
                 className="dots"
-                width="540"
-                height="750"
+                width={wide ? 750 : 540}
+                height={wide ? 540 : 750}
                 aria-label="Zone colors"
               />
             )}
@@ -135,7 +141,7 @@ export function Monitor({
       </div>
       <div className="caption">
         <span>
-          {width} × {height} <b>·</b> 9:16
+          {width} × {height} <b>·</b> {wide ? "16:9" : "9:16"}
         </span>
         <span>
           {warning ||

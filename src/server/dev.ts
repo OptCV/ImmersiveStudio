@@ -11,8 +11,25 @@ export async function start() {
         port: 5173,
         strictPort: true,
         cors: false,
+        fs: {
+          deny: [
+            ".env",
+            ".env.*",
+            "*.{crt,pem}",
+            "**/.git/**",
+            "**/workspace/**",
+            "**/projects/**",
+            "**/exports/**",
+          ],
+        },
         watch: {
-          ignored: ["**/proofs/**", "**/test-results/**", "**/dist/**"],
+          ignored: [
+            "**/proofs/**",
+            "**/test-results/**",
+            "**/dist/**",
+            "**/workspace/**",
+            "**/projects/**",
+          ],
         },
         headers: { "Permissions-Policy": "camera=(), microphone=()" },
         proxy: {

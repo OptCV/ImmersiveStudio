@@ -1,7 +1,11 @@
 import { expect, test } from "bun:test";
 import { address, origin, serveLocal } from "../src/server/api";
-test("real HTTP is read-only, simulation only and checks host and origin", async () => {
-  const api = serveLocal();
+import { ProjectStore } from "../src/server/store";
+import { mkdtempSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
+test("health is read-only, simulation only and checks host and origin", async () => {
+  const dir = mkdtempSync(resolve("node_modules", "health test "));
+  const api = serveLocal(false, new ProjectStore(dir));
   try {
     const url = "http://127.0.0.1:" + api.port + "/api/health";
     const headers = { Host: address, Origin: origin };
@@ -20,5 +24,6 @@ test("real HTTP is read-only, simulation only and checks host and origin", async
     expect((await fetch(url, { headers, method: "POST" })).status).toBe(404);
   } finally {
     await api.stop(true);
+    rmSync(dir, { recursive: true, force: true });
   }
 });

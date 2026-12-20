@@ -4,7 +4,7 @@
 
 A creator prepares a layered ad in a browser. A local builder renders it and calculates the light for the wall around the monitor. The display runs the approved package offline. The editable layers stay available for new products, new campaigns and future interactive scenes.
 
-Milestone 1 delivers a read-only source preview of **AUREL · Golden Hour**. The wall is a cinematic simulation. Campaign saving, portable export and offline package playback come later. Physical output is disabled. See [STATUS.md](STATUS.md) for evidence and next steps.
+Milestone 2 adds local campaign editing, versioned saves and two fragrance variants. The original **AUREL · Golden Hour** opens read-only. The wall is a cinematic simulation and physical output is disabled. Portable export and package playback come later. See [STATUS.md](STATUS.md) for verification and next steps.
 
 ## Run the studio
 
@@ -24,6 +24,20 @@ Open [Studio](http://127.0.0.1:5173/) in the browser. To stop, type `q` in the l
 2. Enter 120 in **Frame** and press Enter. Hide **Subject** to inspect the stage. Use **S** to solo any role, expand a role to inspect its elements and use **Reset layers** to restore visibility.
 3. In **Linked marker**, click **Set 195** or enter a whole frame from 151 through 299, between the neighboring reflection keys. The preview seeks to the new peak. Reset the marker to 180. Inspect the offer at frame 255.
 4. With the artwork focused, Space plays or pauses, arrows step while paused and Home returns to zero. Inputs and buttons retain native keyboard behavior. Escape closes expanded preview or a narrow panel. Time reads minutes, seconds and frames. **Reset preview** restores the reference view. Refresh discards all experiments.
+
+### Create a campaign
+
+Choose **Edit a copy** or open **Projects → New campaign** and pick Golden Hour or Blue Hour. Select a layer to edit its copy, artwork or transform. Use **Campaign** to switch orientation and adjust the palette and wall peak. **Apply timing** includes a marker experiment in the next save. **Save** creates a revision. Open an existing campaign from **Projects** or bookmark its local URL.
+
+The [designer guide](docs/DESIGNER.md) covers artwork preparation, proofing, recovery and an annotated brief. These optional commands validate the example and create two independent local campaigns. Each create command prints a new revision directory, which you can also pass to `validate-ad`.
+
+```powershell
+bun run validate-ad ./examples/aurel
+bun run create-ad ./examples/briefs/golden-hour.json
+bun run create-ad ./examples/briefs/blue-hour.json
+```
+
+The default private workspace is `workspace/projects/`. Back up the entire workspace separately from Git. To change it, set `$env:STUDIO_WORKSPACE` to an app-owned directory outside public files before starting Studio or running the CLI. Use one authoring service per workspace. Keep the same directory setting when reopening projects.
 
 ## Resume in any later session
 
@@ -55,7 +69,7 @@ Inspect the working tree and STATUS.md. Recover any partial work before adding f
 
 ## Included reference data
 
-The [AUREL project](examples/aurel/campaign.json), [scene](examples/aurel/scene.json) and [cues](examples/aurel/cues.json) supply the reference. Original artwork is generated locally in `src/render`. Newsreader ships through Fontsource under the [SIL Open Font License](public/newsreader-license.txt). The [warm](examples/briefs/golden-hour.json) and [cool](examples/briefs/blue-hour.json) briefs are for T05. Both [100-zone](examples/profiles/virtual-100.json) and [reversed 200-LED](examples/profiles/reversed-200.json) profiles are simulation fixtures for T09.
+The [AUREL project](examples/aurel/campaign.json), [scene](examples/aurel/scene.json) and [cues](examples/aurel/cues.json) supply the reference. Original artwork is generated locally in `src/render`. Newsreader ships through Fontsource under the [SIL Open Font License](public/newsreader-license.txt). The [warm](examples/briefs/golden-hour.json) and [cool](examples/briefs/blue-hour.json) briefs share the same template. Both [100-zone](examples/profiles/virtual-100.json) and [reversed 200-LED](examples/profiles/reversed-200.json) profiles are simulation fixtures for T09.
 
 ## Verification
 

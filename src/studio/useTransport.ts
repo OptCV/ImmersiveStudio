@@ -28,14 +28,15 @@ export function useTransport(campaign: Campaign) {
       else id = requestAnimationFrame(tick);
     }
     return () => cancelAnimationFrame(id);
-  }, [playing, loop, campaign]);
+  }, [playing, loop, campaign.fps, campaign.frameCount]);
   useEffect(() => {
     function key(event: KeyboardEvent) {
       if (
         event.altKey ||
         event.metaKey ||
         event.ctrlKey ||
-        event.defaultPrevented
+        event.defaultPrevented ||
+        document.querySelector("dialog[open]")
       )
         return;
       const el = event.target;

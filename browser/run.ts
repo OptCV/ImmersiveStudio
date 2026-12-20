@@ -1,4 +1,8 @@
 import { start } from "../src/server/demo";
+import { mkdtempSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
+const workspace = mkdtempSync(resolve("node_modules", "browser workspace "));
+process.env.STUDIO_WORKSPACE = workspace;
 const stop = await start();
 try {
   const command = Bun.spawn(
@@ -13,4 +17,5 @@ try {
   process.exitCode = await command.exited;
 } finally {
   await stop();
+  rmSync(workspace, { recursive: true, force: true });
 }

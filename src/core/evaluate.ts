@@ -38,8 +38,9 @@ export type Operation = {
   element: Element;
   asset?: Asset;
   subject?: {
+    opacity: number;
     element: Extract<Element, { kind: "asset" }>;
-    asset: Extract<Asset, { generator: "perfumeBottle" }>;
+    asset: Extract<Asset, { generator?: "perfumeBottle" | undefined }>;
   };
   particles?: ReturnType<typeof dust>;
   opacity: number;
@@ -63,15 +64,19 @@ export function evaluate(
     !hiddenIds.includes(el.id);
   // Resolve dependencies before filtering draw operations, including effects-only solo.
   const subjects = new Map<string, NonNullable<Operation["subject"]>>();
-  for (const { element } of layers) {
+  for (const { element, opacity } of layers) {
     if (
       element.kind === "asset" &&
       element.role === "subject" &&
       enabled(element)
     ) {
       const asset = assets.get(element.assetId);
-      if (asset?.generator === "perfumeBottle")
-        subjects.set(element.id, { element, asset });
+      if (asset && (!asset.generator || asset.generator === "perfumeBottle"))
+        subjects.set(element.id, {
+          element,
+          asset,
+          opacity: sample(opacity, frame, element.opacity),
+        });
     }
   }
   const operations: Operation[] = [];
@@ -85,6 +90,7 @@ export function evaluate(
     if ("subjectId" in element) {
       op.subject = subjects.get(element.subjectId);
       if (!op.subject) continue;
+      op.opacity *= op.subject.opacity;
     }
     if (element.kind === "asset") {
       op.asset = assets.get(element.assetId);

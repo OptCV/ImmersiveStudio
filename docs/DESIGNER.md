@@ -1,0 +1,70 @@
+# Designing a fragrance campaign
+
+## Make an editable version
+
+1. Start `bun run demo` and open [Studio](http://127.0.0.1:5173/). The built-in AUREL reference stays read-only. **Edit a copy** makes a new local campaign. **Projects → New campaign** lets you choose a brief. Golden Hour uses amber faceted glass and a 55% peak. Blue Hour uses round blue glass, silver trim and a 42% peak.
+2. Use **Projects → Duplicate current** before starting a variant of an existing campaign. Give it a distinct title. Duplication includes your current source edits, leaves the original untouched and opens the new revision 1.
+3. Select **Subject → Hero**. Choose a shape or **Replace product**. Position fields use percentages of the canvas. The product starts bottom-centered at 71% height. Set scale uniformly and adjust rotation in degrees. Commit numbers with Enter or by leaving the field. **Reset element** restores saved properties.
+4. Expand **Branding** to change the wordmark, headline and CTA. Look at frame 255 while editing the offer. An imported logo can replace the wordmark. The physical label is part of the product artwork. Use your own cutout to change the packaging.
+5. Choose **Portrait** or **Landscape** in Campaign. In landscape, the offer moves to the left of the product. Review both orientations after custom positioning. The five swatches control the stage, glass, metal, light and typography. Wall peak scales all four cue levels together.
+6. Use **Save** or Ctrl+S. Unsaved changes live in this tab. Undo and redo cover the last 30 changes in the current edit session. Use Ctrl+Z and Ctrl+Y outside text fields. A save or project change starts a new history. Refresh opens the last saved revision at the same local URL.
+
+## Prepare local assets
+
+Use approved static PNG, JPEG or WebP images. Products need transparent PNG or WebP with a visible silhouette and some fully transparent space. Avoid baked shadows, scenery or loose labels. Keep the base level. Product and logo copies trim transparent padding. Choose a complete background with extra room to crop. Import it under **Background**. Background copies fill the frame, while products and logos retain their proportions inside the target box.
+
+Maximum input is 12 MiB, 16 million pixels and 8192 pixels per side. The workstation stores the original unchanged and creates a PNG up to 2048 pixels per side. Browser imports record the source filename as a note. Keep licenses with your source materials. Use a brief for custom credits. Failed imports leave the active composition open.
+
+## Review and recover
+
+- Inspect 0, 120, 165, 180, 255 and the wrap from 359 to 0. At 120 solo the product and the effects separately. At 180 turn off environmental lighting. Check that the trail stays on screen. **Clean** hides wall spill and diagnostic zones.
+- Click **Set 195** for a half-second delay. **Apply timing** adds the previewed marker to your draft. Save to persist it. The eye buttons, solo, zoom and zone overlay remain temporary.
+- If another tab saves first, use **Save copy** to preserve your draft separately, or **Reopen** to load the latest revision and discard local edits. On a disk error, keep the tab open, check the workspace and retry. After an interruption, reopen from **Projects**. Back up the workspace with Studio stopped. Restore from a backup if files are missing.
+- The preview estimates cinematic light. The source retains hybrid as the intended final mode. M2 creates editable revisions only. Video encoding, approval proofs, portable packages and installed playback are later milestones.
+
+## Blank brief
+
+Copy this JSON into a new file outside the examples. Replace every empty string and null. Keep the template identity. See [Golden Hour](../examples/briefs/golden-hour.json) and [Blue Hour](../examples/briefs/blue-hour.json) for complete values.
+
+```json
+{
+  "template": { "id": "fragrance-window", "version": 1 },
+  "id": "",
+  "title": "",
+  "artwork": "",
+  "aspect": "portrait",
+  "wordmark": "",
+  "headline": "",
+  "cta": "",
+  "palette": { "back": "", "glass": "", "metal": "", "light": "", "type": "" },
+  "lightIntensity": null,
+  "glintExit": null
+}
+```
+
+| Field | Enter |
+| --- | --- |
+| id, title | Lowercase slug beginning with a letter, then a display name up to 160 characters. Each creation gets a unique workspace ID. |
+| artwork, aspect | `faceted` or `round`. Optional aspect is `portrait` or `landscape`. |
+| wordmark, headline, cta | Literal copy up to 256 characters each. Shorten any line that triggers a safe-margin warning. |
+| palette | Six-digit sRGB hex values such as `#FFC276`. Light also sets cue tint. |
+| lightIntensity | Number from 0 to 1 for the right-side peak. |
+| glintExit | Whole frame from 151 to 299. Use 180 for six seconds. |
+
+For local overrides add an `images` array to the brief. Each entry needs a distinct slug, a relative file under an adjacent `assets` directory, its MIME type and a credit. Reference each image once through `productAssetId`, `backgroundAssetId` or `logoAssetId`. For example, add these members inside the root object, with a comma after the preceding field.
+
+```json
+"productAssetId": "bottle-cutout",
+"images": [
+  { "id": "bottle-cutout", "path": "assets/bottle.png", "mediaType": "image/png", "credit": "In-house product photography" }
+]
+```
+
+Use letters, digits, underscores and hyphens in file stems. Each file must be directly inside `assets`. No links, remote locations, SVG or executable templates. The creator command validates before publishing and prints the revision path. The two commands below operate on the supplied examples.
+
+```powershell
+bun run create-ad "./examples/briefs/blue-hour.json"
+bun run validate-ad "./examples/aurel"
+```
+
+Replace the first path with your brief and the second with the printed revision directory to validate your own campaign.

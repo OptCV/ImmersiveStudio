@@ -99,7 +99,10 @@ export function validateProject(
           goldDust: "atmosphere",
           perfumeBottle: "subject",
         };
-        if (roles[asset.generator] !== element.role)
+        if (
+          (asset.generator ? roles[asset.generator] : asset.usage) !==
+          element.role
+        )
           throw Error(where + "role incompatible with assetId");
         if (asset.generator === "goldDust" && !element.plane)
           throw Error(where + "plane missing");

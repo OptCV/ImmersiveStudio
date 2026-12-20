@@ -46,7 +46,7 @@ function reflection(
   glow(c, 4, -70, 93, 215, "#fffbd6ff");
   c.restore();
   c.globalCompositeOperation = "destination-in";
-  c.drawImage(mask, 0, 0);
+  c.drawImage(mask, 0, 0, W, H);
   c.globalCompositeOperation = "source-over";
 }
 function trail(c: Pen, end: number, progress: number, color: string) {
@@ -106,7 +106,9 @@ function text(
   return (
     measured * el.scale > available ||
     el.position[0] * width - el.anchor[0] * w * el.scale < 0.07 * width ||
-    el.position[0] * width + (1 - el.anchor[0]) * w * el.scale > 0.93 * width
+    el.position[0] * width + (1 - el.anchor[0]) * w * el.scale > 0.93 * width ||
+    el.position[1] - el.anchor[1] * el.fontSize * el.scale < 0.05 ||
+    el.position[1] + (1 - el.anchor[1]) * el.fontSize * el.scale > 0.95
   );
 }
 
@@ -115,7 +117,12 @@ export function createRenderer() {
   const cache = new Map<string, HTMLCanvasElement>();
   let key = "";
   const shiny = sheet(W, H);
-  return function draw(c: Pen, campaign: Campaign, operations: Operation[]) {
+  return function draw(
+    c: Pen,
+    campaign: Campaign,
+    operations: Operation[],
+    images: ReadonlyMap<string, HTMLCanvasElement> = new Map(),
+  ) {
     const { canvas, palette } = campaign;
     const next = JSON.stringify(palette);
     if (key !== next) {
@@ -131,6 +138,22 @@ export function createRenderer() {
       return cache.get(shape)!;
     }
     const warnings: string[] = [];
+    function checkCrop(width: number, height: number) {
+      const transform = c.getTransform();
+      for (const x of [0, width])
+        for (const y of [0, height]) {
+          const pt = transform.transformPoint({ x, y });
+          if (
+            pt.x < 0 ||
+            pt.x > c.canvas.width ||
+            pt.y < 0 ||
+            pt.y > c.canvas.height
+          ) {
+            warnings.push("Product extends beyond the canvas");
+            return;
+          }
+        }
+    }
     c.save();
     c.clearRect(0, 0, c.canvas.width, c.canvas.height);
     c.scale(c.canvas.width / canvas.width, c.canvas.height / canvas.height);
@@ -146,20 +169,32 @@ export function createRenderer() {
       if (opacity <= 0) continue;
       c.save();
       c.globalAlpha = opacity;
-      if (asset?.generator === "stoneStage") {
-        const x = Math.ceil(1080 * asset.overscan),
-          y = Math.ceil(1920 * asset.overscan);
-        const id = "stage" + x + "," + y;
+      if (asset && !asset.generator) {
+        const image = images.get(asset.id);
+        if (!image) warnings.push("Missing " + asset.usage + " image");
+        else {
+          geometry(c, el, canvas, image.width, image.height);
+          if (el.role === "subject") checkCrop(image.width, image.height);
+          c.drawImage(image, 0, 0);
+        }
+      } else if (asset?.generator === "stoneStage") {
+        const wide = canvas.width > canvas.height;
+        const w = wide ? 1920 : 1080,
+          h = wide ? 1080 : 1920;
+        const x = Math.ceil(w * asset.overscan),
+          y = Math.ceil(h * asset.overscan);
+        const id = "stage" + w + "," + x + "," + y;
         if (!cache.has(id)) {
-          const bg = sheet(1080 + 2 * x, 1920 + 2 * y);
+          const bg = sheet(w + 2 * x, h + 2 * y);
           bg.translate(x, y);
-          stage(bg, palette);
+          stage(bg, palette, wide);
           cache.set(id, bg.canvas);
         }
-        geometry(c, el, canvas, 1080, 1920);
+        geometry(c, el, canvas, w, h);
         c.drawImage(cache.get(id)!, -x, -y);
       } else if (asset?.generator === "perfumeBottle") {
         geometry(c, el, canvas, W, H);
+        checkCrop(W, H);
         c.drawImage(product(asset.shape), 0, 0);
       } else if (particles) {
         geometry(c, el, canvas, canvas.width, canvas.height);
@@ -178,24 +213,33 @@ export function createRenderer() {
         if (text(c, el, color, canvas))
           warnings.push(el.id + " exceeds safe margins");
       } else if (subject) {
-        const scale = geometry(c, subject.element, canvas, W, H);
+        const mask = subject.asset.generator
+          ? product(subject.asset.shape)
+          : images.get(subject.asset.id);
+        if (!mask) {
+          c.restore();
+          continue;
+        }
+        geometry(c, subject.element, canvas, mask.width, mask.height);
+        // Project the effect coordinates into the same fitted box as the active alpha.
+        c.scale(mask.width / W, mask.height / H);
         if (el.kind === "shadow") {
           glow(c, 280, 915, 489, 66, "#100711fb");
           glow(c, 286, 916, 377, 34, "#100711ff");
         } else if (el.kind === "glint" && color) {
           shiny.clearRect(0, 0, W, H);
-          reflection(shiny, product(subject.asset.shape), progress, color);
+          reflection(shiny, mask, progress, color);
           c.globalCompositeOperation = "screen";
           c.drawImage(shiny.canvas, 0, 0);
         } else if (el.kind === "trail" && color) {
           c.globalCompositeOperation = "screen";
-          trail(
-            c,
-            subject.element.anchor[0] * W +
-              ((1 - subject.element.position[0]) * canvas.width) / scale,
-            progress,
-            color,
-          );
+          // Rotate the attachment with the product, keeping the exit on the right.
+          const matrix = c.getTransform();
+          const start = matrix.transformPoint({ x: 485, y: 491 });
+          const sx = Math.hypot(matrix.a, matrix.b),
+            sy = Math.hypot(matrix.c, matrix.d);
+          c.setTransform(sx, 0, 0, sy, start.x - 485 * sx, start.y - 491 * sy);
+          trail(c, 485 + (c.canvas.width - start.x) / sx, progress, color);
         }
       }
       c.restore();

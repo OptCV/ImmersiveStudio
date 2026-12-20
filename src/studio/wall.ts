@@ -7,13 +7,14 @@ export function drawWall(
   rgb: Uint8Array,
   layout: Lighting["layout"],
   diagnostic: boolean,
+  wide = false,
 ) {
-  const w = 270,
-    h = 480,
-    p = w / 2;
+  const w = wide ? 480 : 270,
+    h = wide ? 270 : 480,
+    p = 135;
   c.clearRect(0, 0, c.canvas.width, c.canvas.height);
   c.save();
-  c.scale(c.canvas.width / 540, c.canvas.height / 750);
+  c.scale(c.canvas.width / (w + 2 * p), c.canvas.height / (h + 2 * p));
   c.translate(p, p);
   c.globalCompositeOperation = diagnostic ? "source-over" : "lighter";
   zones(layout).forEach(({ edge, t }, i) => {

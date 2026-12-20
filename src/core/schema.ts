@@ -7,7 +7,28 @@ const coord = z.number().min(-4).max(4);
 const hex = z.string().regex(/^#[a-fA-F0-9]{6}$/);
 const frame = z.int().nonnegative();
 const duration = z.int().positive();
+export const imageId = z.string().regex(/^img-[a-f0-9]{32}$/);
+export const fileAsset = z
+  .strictObject({
+    id: imageId,
+    generator: z.undefined().optional(),
+    usage: z.enum(["subject", "background", "branding"]),
+    path: z.string(),
+    original: z.string(),
+    mediaType: z.enum(["image/png", "image/jpeg", "image/webp"]),
+    credit: z.string().trim().min(1).max(240),
+    width: duration.max(2048),
+    height: duration.max(2048),
+  })
+  .refine(
+    (a) =>
+      a.path === "assets/" + a.id + ".png" &&
+      a.original === "originals/" + a.id + "." + a.mediaType.slice(6),
+    "Invalid local image path",
+  );
+export type FileAsset = z.infer<typeof fileAsset>;
 const asset = z.discriminatedUnion("generator", [
+  fileAsset,
   z.strictObject({ id, generator: z.literal("stoneStage"), overscan: unit }),
   z.strictObject({
     id,
@@ -83,7 +104,7 @@ const peak = {
 const element = z.discriminatedUnion("kind", [
   z.strictObject({
     ...common,
-    role: z.enum(["background", "subject", "atmosphere"]),
+    role: z.enum(["background", "subject", "atmosphere", "branding"]),
     kind: z.literal("asset"),
     assetId: id,
     fit: z.enum(["contain", "cover"]).default("contain"),

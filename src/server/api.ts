@@ -1,4 +1,6 @@
 import { Hono } from "hono";
+import { ProjectStore } from "./store";
+import { projectRoutes } from "./projects";
 import { version } from "../../package.json";
 
 export const host = "127.0.0.1";
@@ -10,12 +12,17 @@ export function health() {
     service: "Immersive Studio",
     version,
     formatVersion: "1.0.0",
-    capabilities: { simulation: true, physicalOutput: false, export: false },
+    capabilities: {
+      simulation: true,
+      projects: true,
+      physicalOutput: false,
+      export: false,
+    },
     missingOptional: ["ffmpeg", "ffprobe"].filter((name) => !Bun.which(name)),
   };
 }
 
-export function serveLocal(bundle = false) {
+export function serveLocal(bundle = false, store = new ProjectStore()) {
   const app = new Hono();
   app.use("*", async (c, next) => {
     const source = c.req.header("Origin");
@@ -28,6 +35,7 @@ export function serveLocal(bundle = false) {
     await next();
   });
   app.get("/api/health", (c) => c.json(health()));
+  app.route("/api/projects", projectRoutes(store, origin));
   if (bundle) {
     app.get("/", () => new Response(Bun.file("dist/index.html")));
     app.get("/assets/:name", async (c) => {
@@ -43,6 +51,7 @@ export function serveLocal(bundle = false) {
     );
   }
   return Bun.serve({
+    maxRequestBodySize: 13 * 1024 * 1024,
     hostname: host,
     port: bundle ? 5173 : 0,
     fetch: app.fetch,

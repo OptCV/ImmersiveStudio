@@ -38,7 +38,7 @@ export function bottle(c: Pen, palette: Campaign["palette"], round: boolean) {
     path(c, p, fill, edge, 1.6);
   };
   const outline = round
-    ? "M218 198H342V240C343 302 546 279 546 527V716Q546 908 369 919H191Q14 908 14 716V527C14 279 217 302 218 240Z"
+    ? "M218 198H342V240C343 302 546 279 546 527V716Q546 908 369 917H191Q14 908 14 716V527C14 279 217 302 218 240Z"
     : "M208 196H352V240L510 300L558 357V838L497 917H63L2 838V357L50 300L208 240Z";
   const silhouette = path(
     c,
@@ -175,7 +175,9 @@ export function bottle(c: Pen, palette: Campaign["palette"], round: boolean) {
     336,
     231,
     4,
-    vertical(464, 699, "#311c1b", "#170f13", "#281617"),
+    round
+      ? vertical(464, 699, shade(g, 0.4), shade(g, 0.17), shade(g, 0.32))
+      : vertical(464, 699, "#311c1b", "#170f13", "#281617"),
     m,
   );
   bar(119, 471, 322, 217, 1, "#160f1300", shade(m, 0.76));

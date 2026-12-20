@@ -36,7 +36,12 @@ export function Timeline({
         0,
         ...lighting.cues.map((c) => c.intensity * strength(c, i, markers)),
       );
-      stops.push("rgba(255,185,102," + Math.min(1, level * 1.9) + ")");
+      stops.push(
+        project.campaign.palette.light +
+          Math.round(255 * Math.min(1, level * 1.9))
+            .toString(16)
+            .padStart(2, "0"),
+      );
     }
     return "linear-gradient(90deg," + stops.join(",") + ")";
   }, [project]);
