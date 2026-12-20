@@ -26,6 +26,14 @@ Open [Studio](http://127.0.0.1:5173/) in the browser. To stop, type `q` in the l
 4. With the artwork focused, Space plays or pauses, arrows step while paused and Home returns to zero. Inputs and buttons retain native keyboard behavior. Escape closes expanded preview or a narrow panel. Time reads minutes, seconds and frames. **Reset preview** restores the reference view. Refresh discards all experiments.
 5. Pause on 120 and choose **Simulate viewer** in Layers. Move Position and Proximity, then **Reset viewer** to restore the same frame. See the [designer walkthrough](docs/DESIGNER.md#try-a-simulated-viewer).
 
+### Interactive 3D demo
+
+1. In a WebGL 2 browser, choose **Edit a copy → Make copy**. Select **Hero → Interactive 3D copy**. Choose `PostM5/models/aurel-gold.glb` for Gold and `PostM5/models/aurel-blue.glb` for Blue. Click **Save as interactive copy**. Once imported, the revision contains both originals and neutral PNGs.
+2. Pause at frame **120**, choose **Simulate viewer** and move across the artwork. Use the wheel or **=** to reach 65% proximity. Press **E** to switch to Blue, **H** for a shimmer, **G** for a group and **P** to leave. **Replay 120** runs the supplied sequence. **Reset viewer** clears inspection at the same frame. See [all controls](docs/DESIGNER.md#try-a-simulated-viewer).
+3. To author a second master, choose **Projects → Duplicate current**. Select **Blue Hour** under **Authored product**, then **Save**. Reopen and choose **Export → Build package**. This bakes the saved turn into the regular silent v1 film. The actual display needs no 3D assets, GPU scene, input service or camera.
+
+With the media tools installed and Studio stopped, `bun run demo:3d` automates this walkthrough and prints the project URLs and package paths. It adds new local campaigns and exports on each run. Use `bun run demo` afterwards to open the saved projects. For a disposable run use `bun run test:m6`.
+
 ### Create a campaign
 
 Choose **Edit a copy** or open **Projects → New campaign** and pick Golden Hour or Blue Hour. Select a layer to edit its copy, artwork or transform. Use **Campaign** to switch orientation and adjust the palette and wall peak. **Apply timing** includes a marker experiment in the next save. **Save** creates a revision. Open an existing campaign from **Projects** or bookmark its local URL.
@@ -123,11 +131,12 @@ For delivery and playback verification, run these additional suites one at a tim
 bun run test:render
 bun run test:media
 bun run test:delivery
+bun run test:m6
 bun run test:player
 ```
 
 `test:player` normally exports a new reference fixture. To use an existing unmodified AUREL hybrid package, set `$env:PLAYER_TEST_PACKAGE` to its package directory. This lets the test skip fixture rendering. The test itself uses a disposable standalone installation and installed Edge with nonlocal requests blocked.
 
-The browser tests use installed Edge on Windows. For the Playwright-managed Chromium browser, run `bunx playwright install chromium` during setup and set `$env:STUDIO_BROWSER = 'chromium'` before testing. Normal preview requires no automation setup.
+Keep the supplied `PostM5` fixtures available for development checks and demo creation. The browser tests use installed Edge on Windows. For the Playwright-managed Chromium browser, run `bunx playwright install chromium` during setup and set `$env:STUDIO_BROWSER = 'chromium'` before testing. Normal preview requires no automation setup.
 
 Keep private campaigns, generated exports, local controller settings and secrets out of version control. Keep the reference project, tests, lockfile and handoff in it.

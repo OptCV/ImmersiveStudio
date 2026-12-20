@@ -3,6 +3,7 @@ import type { Campaign, Element } from "../core/schema";
 import { glow, sheet, stops, type Pen } from "./paint";
 import { bottle } from "./bottle";
 import { stage } from "./stage";
+import type { ModelPass } from "./models";
 
 const W = 560,
   H = 920;
@@ -28,9 +29,10 @@ function reflection(
   mask: HTMLCanvasElement | undefined,
   progress: number,
   color: string,
+  vertical = 0,
 ) {
   c.save();
-  c.translate(23 + progress * 505, 553);
+  c.translate(23 + progress * 505, 553 + vertical);
   c.rotate(0.156);
   c.fillStyle = stops(c.createLinearGradient(-126, 0, 98, 0), [
     color + "00",
@@ -118,12 +120,14 @@ export function createRenderer() {
   const cache = new Map<string, HTMLCanvasElement>();
   let key = "";
   const shiny = sheet(W, H);
+  let contact: Pen | undefined;
   let shifted: Pen | undefined;
   return function draw(
     c: Pen,
     campaign: Campaign,
     operations: Operation[],
     images: ReadonlyMap<string, HTMLCanvasElement> = new Map(),
+    pass?: Pick<ModelPass, "frame">,
   ) {
     const { canvas, palette } = campaign;
     const next = JSON.stringify(palette);
@@ -169,11 +173,19 @@ export function createRenderer() {
       particles,
       backdropShift,
       viewerGlint,
+      vertical,
+      model,
     } of operations) {
       if (opacity <= 0) continue;
       c.save();
       c.globalAlpha = opacity;
-      if (asset && !asset.generator) {
+      const surface = model ? pass?.frame(model.id, model.yaw) : undefined;
+      if (model && !surface) throw Error("3D product is not ready.");
+      if (surface && el.kind === "asset") {
+        geometry(c, el, canvas, surface.width, surface.height);
+        checkCrop(surface.width, surface.height);
+        c.drawImage(surface, 0, 0);
+      } else if (asset && !asset.generator) {
         const image = images.get(asset.id);
         if (!image) warnings.push("Missing " + asset.usage + " image");
         else {
@@ -250,20 +262,49 @@ export function createRenderer() {
         if (text(c, el, color, canvas))
           warnings.push(el.id + " exceeds safe margins");
       } else if (subject) {
-        const mask = subject.asset.generator
-          ? product(subject.asset.shape)
-          : images.get(subject.asset.id);
+        const mask =
+          surface ??
+          (subject.asset.generator
+            ? product(subject.asset.shape)
+            : images.get(subject.asset.id));
         if (!mask) {
           c.restore();
           continue;
         }
         geometry(c, subject.element, canvas, mask.width, mask.height);
-        const subjectTransform = viewerGlint ? c.getTransform() : undefined;
+        const subjectTransform =
+          viewerGlint || model ? c.getTransform() : undefined;
         // Project the effect coordinates into the same fitted box as the active alpha.
         c.scale(mask.width / W, mask.height / H);
         if (el.kind === "shadow") {
-          glow(c, 280, 915, 489, 66, "#100711fb");
-          glow(c, 286, 916, 377, 34, "#100711ff");
+          if (surface) {
+            // Flatten the actual lower profile onto the plinth, including on turns.
+            contact ??= sheet(W + 80, 96);
+            contact.clearRect(0, 0, W + 80, 96);
+            contact.save();
+            contact.filter = "blur(6px)";
+            contact.drawImage(
+              mask,
+              0,
+              mask.height * 0.91,
+              mask.width,
+              mask.height * 0.09,
+              40,
+              33,
+              W,
+              26,
+            );
+            contact.filter = "none";
+            contact.globalCompositeOperation = "source-in";
+            contact.fillStyle = "#100711";
+            contact.fillRect(0, 0, W + 80, 96);
+            contact.restore();
+            glow(c, 280, 915, 432, 54, "#100711bb");
+            c.drawImage(contact.canvas, -40, 870);
+          } else {
+            glow(c, 280, 915, 489, 66, "#100711fb");
+            glow(c, 286, 916, 377, 34, "#100711ff");
+          }
         } else if (el.kind === "glint" && color) {
           shiny.clearRect(0, 0, W, H);
           reflection(
@@ -271,6 +312,7 @@ export function createRenderer() {
             subjectTransform ? undefined : mask,
             progress,
             color,
+            vertical,
           );
           c.globalCompositeOperation = "screen";
           if (subjectTransform) {

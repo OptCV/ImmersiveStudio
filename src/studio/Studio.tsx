@@ -6,7 +6,8 @@ import { Campaign } from "./Campaign";
 import { EditFields } from "./EditFields";
 import { validateProject, type Project } from "../core/project";
 import type { Role } from "../core/schema";
-import type { ViewerInput } from "../core/evaluate";
+import { useViewer, Viewer } from "./Viewer";
+import { defaultVariant, applyVariant } from "../core/variant";
 import { Health } from "./Health";
 import { Icon } from "./Icon";
 import { Monitor } from "./Monitor";
@@ -50,7 +51,10 @@ function details(project: Project, id: string) {
     el.kind === "asset" ? project.assets.get(el.assetId) : undefined;
   return {
     role: el.role,
-    kind: asset?.generator ?? el.kind,
+    kind:
+      id === "hero" && project.campaign.product
+        ? "GLB · 3D product"
+        : (asset?.generator ?? el.kind),
     rows: {
       ...(asset?.generator === "perfumeBottle" ? { Shape: asset.shape } : {}),
       ...(el.kind === "asset"
@@ -170,11 +174,26 @@ function Workspace({
   const [drawer, open] = useState<"layers" | "inspector">();
   const [full, focus] = useState(false);
   const role = details(project, selected).role;
-  const [viewer, setViewer] = useState<ViewerInput>();
-  const inspect = useMemo(
-    () => ({ hidden, solo, viewer }),
-    [hidden, solo, viewer],
-  );
+  const initial = defaultVariant(editor.source);
+  const input = useViewer(initial, clock.seek);
+  const viewer = input.active;
+  const variant = input.active ? input.info.variant : initial;
+  const preview = useMemo(() => {
+    if (variant === initial) return project;
+    const doc = structuredClone({
+      campaign: project.campaign,
+      scene: { elements: layers.map((l) => l.element) },
+      lighting,
+    });
+    applyVariant(doc, variant);
+    return validateProject(doc.campaign, doc.scene, doc.lighting);
+  }, [project, variant, initial]);
+  const inspect = {
+    hidden,
+    solo,
+    viewer: input.visitor,
+    reaction: input.reaction,
+  };
   const reset = () => {
     hide([]);
     isolate(undefined);
@@ -347,49 +366,7 @@ function Workspace({
           })}
         </div>
         {!editor.readonly && <Campaign editor={editor} />}
-        <section className="viewer">
-          <div>
-            <button
-              aria-pressed={!!viewer}
-              onClick={() =>
-                setViewer(
-                  viewer ? undefined : { present: true, x: 0.5, proximity: 0 },
-                )
-              }
-            >
-              <Icon name="viewer" size={16} /> Simulate viewer
-            </button>
-            {viewer && (
-              <button onClick={() => setViewer(undefined)}>
-                <Icon name="reset" size={13} /> Reset viewer
-              </button>
-            )}
-          </div>
-          {viewer &&
-            (["x", "proximity"] as const).map((key) => {
-              const label = key === "x" ? "Position" : "Proximity";
-              return (
-                <label key={key}>
-                  {label}
-                  <input
-                    type="range"
-                    aria-label={"Viewer " + label.toLowerCase()}
-                    min="0"
-                    max="1"
-                    step="0.01"
-                    value={viewer[key]}
-                    onChange={(e) =>
-                      setViewer({
-                        ...viewer,
-                        [key]: e.currentTarget.valueAsNumber,
-                      })
-                    }
-                  />
-                  <span>{Math.round(viewer[key] * 100)}%</span>
-                </label>
-              );
-            })}
-        </section>
+        <Viewer input={input} />
         <div className="note">
           <span>
             {altered
@@ -401,7 +378,7 @@ function Workspace({
           <button
             onClick={() => {
               reset();
-              setViewer(undefined);
+              input.reset();
               jump(reference);
               clock.repeat(campaign.loop);
               select("hero");
@@ -416,9 +393,13 @@ function Workspace({
         </div>
       </aside>
       <Monitor
+        saved={editor.saved.campaign}
+        fallback={editor.fallback}
         images={editor.images}
         key={resetId}
-        project={project}
+        monitor={input.canvas}
+        simulating={viewer}
+        project={preview}
         frame={clock.frame}
         inspection={inspect}
         full={full}

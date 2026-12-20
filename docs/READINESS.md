@@ -1,6 +1,12 @@
 # Software readiness · 20 December 2026
 
-**M1–M5 passed on the Windows workstation.** Studio and Player are ready for local creative work, package review and a separately authorized installation trial. The field pilot remains open. Keep ordinary launches in simulation.
+**Local creative work and package review** now include interactive AUREL source copies and baked 3D delivery. The field pilot remains open. Keep ordinary launches in simulation.
+
+## M6 scope
+
+Use [the walkthrough](../README.md#interactive-3d-demo) for Gold and Blue. The editor needs WebGL 2 to import and turn a model. A neutral still can support review after import. The offline v1 Player receives a rendered film and the existing light track. Live playback is reserved for M7. No camera input or physical lighting was tested. See [the current measurements and package paths](../STATUS.md).
+
+## M1–M5 baseline
 
 | Area | Release evidence |
 | --- | --- |

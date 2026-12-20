@@ -48,7 +48,7 @@ export const linearChannel = Float64Array.from({ length: 256 }, (_, i) => {
 function linear(hex: string) {
   return [1, 3, 5].map((i) => linearChannel[parseInt(hex.slice(i, i + 2), 16)]);
 }
-function srgb(x: number) {
+export function srgb(x: number) {
   return Math.round(
     255 *
       Math.min(

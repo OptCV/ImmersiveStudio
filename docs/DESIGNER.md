@@ -19,7 +19,26 @@ Maximum input is 12 MiB, 16 million pixels and 8192 pixels per side. The worksta
 
 In the layered Golden Hour source, enter **120** in Frame and press Enter. In **Layers**, choose **Simulate viewer**. With the video paused, move **Position** from left to right. The generated background moves against the viewer, dust moves at two depths and the reflection stays on the glass. The stone base, bottle and type remain anchored. Replacement background images stay fixed.
 
-In **Wall**, raise **Proximity** to brighten the draft halo. Switch to **Clean** to inspect the artwork independently. Choose **Reset viewer** to return to the authored frame without seeking. **Reset preview** also clears other inspection changes and returns to the marker. Viewer input is temporary, consumes no camera or microphone data and cannot change a saved revision, export or installed Player.
+In **Wall**, raise **Proximity** to tint the draft halo on the viewer's side. Switch to **Clean** to inspect the artwork independently. Choose **Reset viewer** to return to the authored frame without seeking. **Reset preview** also clears other inspection changes and returns to the marker. Viewer input is temporary, consumes no camera or microphone data and cannot change a saved revision, export or installed Player.
+
+Click the artwork to refocus after editing. Keyboard controls work only in focused simulation. Space, Home and the arrows keep their transport behavior.
+
+| Control | Result |
+| --- | --- |
+| Pointer or A/D and W/S | Move horizontally or vertically. The 3D bottle turns with horizontal travel. Height shifts the highlight. |
+| Wheel or = and − | Move in 5% steps. The offer appears at 65% and hides at 45%. |
+| Q/E, swipe buttons or drag | After entering near mode, move at least a quarter of the artwork width in 600 ms, with twice as much horizontal as vertical travel. One switch per release, 800 ms between switches. |
+| H or Raise | One 600 ms shimmer while near. Allow 1.5 seconds between raises. |
+| G or Group | Toggle two viewers. The current product centers and personal reactions stop. |
+| P or Leave/Enter | Leave to restore the authored product. Enter to start again. Moving to another panel keeps presence. |
+| R or Reset viewer | Clear the count and gestures. R stays in simulation at idle. Reset viewer switches it off. |
+| Replay 120 | Pause at 120 and watch a 5.55-second sequence. Start on Golden Hour to match the reference. |
+
+## Prepare a 3D subject
+
+Follow the [interactive demo](../README.md#interactive-3d-demo). Bring static Y-up, +Z-front GLBs with the label attached. Keep the editable art master separately. Check the [import limits](AD_FORMAT.md#interactive-layered-110) before preparing a replacement. Inspect the label head-on and at both allowed extremes. Use **Scale** to resize the fixed contain fit, **Front** for orientation, **Yaw limit** for the final clamp and **Turn** for the authored amplitude. **Reset turn** restores 0°, 24° and 6° respectively. **Preview fallback** shows the neutral cutout. If WebGL 2 is unavailable, the still is for review only. Restore graphics support before approving motion.
+
+**Replace 3D assets** changes an individual slot. Undo or save as usual. **Authored product** applies the corresponding template palette, offer and light settings. Do this before fine-tuning custom copy and colors. Duplicate first to keep a separate master. Check the wall cue at 180 and inspect the offer at 255. Export uses the saved revision even if the preview is showing the other bottle.
 
 ## Review and recover
 

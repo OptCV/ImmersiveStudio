@@ -5,6 +5,7 @@ import { files, type Source } from "../core/source";
 import { read } from "../server/store";
 import type { Run } from "./tools";
 import type {} from "./canvas";
+import { readModel, inspectGLB } from "../server/glb";
 export const renderer = "159.0.4402.72";
 export async function script(name: string) {
   const result = await Bun.build({
@@ -100,7 +101,15 @@ export async function prepare(dir: string, doc: Source) {
     id,
     read(dir, path, 18 * 1024 * 1024).toString("base64"),
   ]);
-  return { doc, fonts, images, code: await script("canvas") };
+  const models: [string, string][] = [];
+  const p = doc.campaign.product;
+  if (p) {
+    const asset = p.models[p.selected];
+    const bytes = readModel(dir, asset);
+    await inspectGLB(bytes);
+    models.push([asset.id, bytes.toString("base64")]);
+  }
+  return { doc, fonts, images, models, code: await script("canvas") };
 }
 export async function capture(
   run: Run,

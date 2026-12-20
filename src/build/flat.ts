@@ -13,8 +13,15 @@ const video = z.strictObject({
   credit: z.string().trim().min(1).max(240),
 });
 export const flatSchema = campaignSchema
-  .omit({ template: true, scene: true, palette: true, seed: true })
+  .omit({
+    template: true,
+    scene: true,
+    palette: true,
+    seed: true,
+    product: true,
+  })
   .extend({
+    version: z.literal("1.0.0"),
     kind: z.literal("flattened"),
     fit: fitSchema,
     primaryVideo: z.literal("master"),

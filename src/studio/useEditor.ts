@@ -10,6 +10,14 @@ import {
 import { fileAsset, type FileAsset } from "../core/schema";
 import { sheet } from "../render/paint";
 import warm from "../../examples/briefs/golden-hour.json";
+import {
+  defaults,
+  maxModel,
+  modelAsset,
+  modelId,
+  productSchema,
+} from "../core/product";
+import { applyVariant } from "../core/variant";
 
 const summary = z.object({
   id: z.string().regex(/^p-[0-9a-f]{32}$/),
@@ -77,6 +85,7 @@ export function useEditor() {
   const [busy, wait] = useState(false);
   const [projects, list] = useState<Summary[]>([]);
   const [generation, increment] = useState(0);
+  const [fallback, showFallback] = useState(false);
   const loading = useRef(false);
   const readonly = saved === initial;
   const dirty = useMemo(
@@ -87,7 +96,10 @@ export function useEditor() {
   function replace(item: Snapshot, opening = true) {
     setHistory({ past: [], current: item, future: [] });
     saveBase(item);
-    if (opening) increment((g) => g + 1);
+    if (opening) {
+      showFallback(false);
+      increment((g) => g + 1);
+    }
     window.history.replaceState(
       null,
       "",
@@ -207,6 +219,78 @@ export function useEditor() {
       edit((doc) => bindImage(doc, usage, asset), [asset.id, canvas]);
     });
   }
+  async function stageModel(file: File) {
+    if (!file.size || file.size > maxModel)
+      throw Error("Choose a GLB up to 10 MiB.");
+    const query = new URLSearchParams({
+      credit: "Local model · " + file.name.slice(0, 200),
+    });
+    const response = await request("/" + id + "/models?" + query, "POST", file);
+    const { key, sha256 } = z
+      .object({ key: modelId, sha256: z.string() })
+      .parse(await response.json());
+    const { renderStill } = await import("../render/models");
+    const original = await file.arrayBuffer();
+    const digest = new Uint8Array(
+      await crypto.subtle.digest("SHA-256", original),
+    );
+    if (
+      Array.from(digest, (x) => x.toString(16).padStart(2, "0")).join("") !==
+      sha256
+    )
+      throw Error("Model changed during import. Select it again.");
+    const still = await renderStill(original);
+    const result = await request(
+      "/" + id + "/stills?key=" + key,
+      "POST",
+      still,
+    );
+    return modelAsset.parse(await result.json());
+  }
+  function interactive(gold: File, blue: File) {
+    return run(async () => {
+      const doc = structuredClone(source);
+      const models = {
+        gold: await stageModel(gold),
+        blue: await stageModel(blue),
+      };
+      bindImage(doc, "subject");
+      doc.campaign.version = "1.1.0";
+      doc.campaign.product = productSchema.parse({
+        version: 1,
+        kind: "model3d",
+        target: "hero",
+        pivot: "base-center",
+        selected: "gold",
+        models,
+        ...defaults,
+      });
+      const hero = doc.scene.elements.find((el) => el.id === "hero")!;
+      if (hero.kind !== "asset") throw Error("Select a fragrance template.");
+      hero.anchor = [0.5, 1];
+      hero.fit = "contain";
+      applyVariant(doc, "gold");
+      const res = await request("/" + id + "/duplicate", "POST", {
+        expectedRevision: source.campaign.revision,
+        title: source.campaign.title.slice(0, 140) + " · 3D",
+        source: doc,
+      });
+      replace(await snapshot(res));
+    });
+  }
+  function replaceModel(slot: "gold" | "blue", file: File) {
+    return run(async () => {
+      const asset = await stageModel(file);
+      const next = structuredClone(source);
+      next.campaign.product!.models[slot] = asset;
+      editable(next);
+      setHistory({
+        past: [...past.slice(-29), current],
+        current: { source: next, images },
+        future: [],
+      });
+    });
+  }
   function undo() {
     if (past.length && !busy)
       setHistory({
@@ -265,6 +349,10 @@ export function useEditor() {
     save,
     edit,
     upload,
+    interactive,
+    replaceModel,
+    fallback,
+    showFallback,
     undo,
     redo,
     canUndo: past.length > 0,

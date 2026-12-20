@@ -4,8 +4,14 @@ import { drawWall } from "./wall";
 import { Icon } from "./Icon";
 import { evaluate, type Inspection } from "../core/evaluate";
 import type { Project } from "../core/project";
+import type { Campaign } from "../core/schema";
+import { useProduct } from "./useProduct";
 
 export function Monitor({
+  saved,
+  fallback,
+  monitor,
+  simulating,
   project,
   frame,
   inspection,
@@ -13,6 +19,10 @@ export function Monitor({
   expand,
   images,
 }: {
+  saved: Campaign;
+  fallback: boolean;
+  monitor: React.RefObject<HTMLCanvasElement | null>;
+  simulating: boolean;
   project: Project;
   frame: number;
   inspection: Inspection;
@@ -20,7 +30,6 @@ export function Monitor({
   expand: () => void;
   images: ReadonlyMap<string, HTMLCanvasElement>;
 }) {
-  const monitor = useRef<HTMLCanvasElement>(null);
   const wall = useRef<HTMLDivElement>(null);
   const halo = useRef<HTMLCanvasElement>(null);
   const dots = useRef<HTMLCanvasElement>(null);
@@ -30,9 +39,32 @@ export function Monitor({
   const [clean, compare] = useState(false);
   const [warning, warn] = useState("");
   const { campaign, lighting } = project;
+  const model = useProduct(campaign, saved);
+  const selected = campaign.product?.selected;
+  const previous = useRef(selected);
+  useLayoutEffect(() => {
+    const changed = previous.current !== selected;
+    previous.current = selected;
+    const art = monitor.current;
+    if (
+      !art ||
+      !changed ||
+      !selected ||
+      !simulating ||
+      !inspection.reaction ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const fade = art.animate([{ opacity: 0.86 }, { opacity: 1 }], {
+      duration: 180,
+      easing: "ease-out",
+    });
+    return () => fade.cancel();
+  }, [selected, simulating]);
   const { width, height } = campaign.canvas;
   const wide = width > height;
   useLayoutEffect(() => {
+    if (campaign.product && !model.ready) return;
     const result = evaluate(project, frame, inspection);
     // Keep the same raster path before and after pixel inspection.
     warn(
@@ -41,6 +73,9 @@ export function Monitor({
         campaign,
         result.operations,
         images,
+        fallback
+          ? model.stills.current
+          : (model.pass.current ?? model.stills.current),
       ).join(", "),
     );
     drawWall(
@@ -58,7 +93,17 @@ export function Monitor({
         true,
         wide,
       );
-  }, [project, frame, inspection, zones, actual, images]);
+  }, [
+    project,
+    frame,
+    inspection,
+    zones,
+    actual,
+    images,
+    model.ready,
+    model.error,
+    fallback,
+  ]);
   useLayoutEffect(() => {
     const view = wall.current!;
     view.scrollTo(
@@ -122,6 +167,16 @@ export function Monitor({
             />
             <canvas
               ref={monitor}
+              data-renderer={
+                campaign.product
+                  ? model.ready
+                    ? fallback || model.error
+                      ? "still"
+                      : "webgl"
+                    : "pending"
+                  : "canvas"
+              }
+              tabIndex={simulating ? 0 : undefined}
               className="art"
               width={actual ? width : width / 2}
               height={actual ? height : height / 2}
@@ -144,7 +199,13 @@ export function Monitor({
           {width} × {height} <b>·</b> {wide ? "16:9" : "9:16"}
         </span>
         <span>
-          {warning ||
+          {model.error ||
+            (campaign.product && !model.ready
+              ? "Preparing 3D products…"
+              : fallback
+                ? "Still fallback · preview only"
+                : "") ||
+            warning ||
             (clean
               ? "Clean artwork"
               : inspection.hidden?.includes(lighting.role) ||

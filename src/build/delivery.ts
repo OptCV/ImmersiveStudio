@@ -139,6 +139,7 @@ async function render(
       data.fonts,
       data.images,
       data.code,
+      ...(data.models.length ? ["software-canvas2d-v1"] : []),
     );
     const cached = await reuse(run, tools, root, key, video);
     if (!cached)

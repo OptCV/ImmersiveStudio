@@ -43,6 +43,24 @@ export function validateProject(
   const lighting = parse(campaign.lighting, lightingSchema, cues);
   const assets = unique("campaign.json", campaign.assets);
   const byElement = unique(campaign.scene, elements);
+  if ((campaign.version === "1.1.0") !== !!campaign.product)
+    throw Error("Use source version 1.1.0 only for interactive copies.");
+  if (campaign.product) {
+    const hero = byElement.get(campaign.product.target);
+    if (
+      hero?.role !== "subject" ||
+      hero.kind !== "asset" ||
+      hero.assetId !== "bottle" ||
+      hero.fit !== "contain" ||
+      hero.anchor[0] !== 0.5 ||
+      hero.anchor[1] !== 1 ||
+      campaign.fps !== 30 ||
+      campaign.frameCount !== 360
+    )
+      throw Error(
+        "3D requires the 360-frame hero slot with base-center anchor and contain fit.",
+      );
+  }
   const { frameCount } = campaign;
   const timing = timingChecks(campaign);
   const { marker, checkPeak, checkInterval } = timing;

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { productSchema } from "./product";
 
 const id = z.string().regex(/^[a-z][a-zA-Z0-9-]{0,63}$/);
 const unit = z.number().min(0).max(1);
@@ -43,7 +44,8 @@ const asset = z.discriminatedUnion("generator", [
 ]);
 export const campaignSchema = z.strictObject({
   format: z.literal("immersive-source"),
-  version: z.literal("1.0.0"),
+  version: z.enum(["1.0.0", "1.1.0"]),
+  product: productSchema.optional(),
   id: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/),
   revision: duration,
   title: z.string().min(1).max(160),

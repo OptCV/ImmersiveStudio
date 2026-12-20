@@ -60,9 +60,12 @@ test("simulated viewer at frame 120 preserves the base, mask, wordmark and exact
   expect(right !== left).toBe(true);
   expect(await opaque()).toBe(true);
   expect((await pixels(page, ".halo")) === halo).toBe(true);
-  await proximity.fill("1");
+  // M6 reveals the offer at 65%. Compare within each side of the threshold.
+  await proximity.fill("0.6");
   expect((await pixels(page)) === right).toBe(true);
   expect((await pixels(page, ".halo")) !== halo).toBe(true);
+  await proximity.fill("1");
+  expect((await pixels(page)) !== right).toBe(true);
   await expect(slider(page)).toHaveValue("120");
   await page.screenshot({ path: "proofs/viewer-right.png" });
   for (const role of ["Background", "Branding", "Subject", "Visual Effects"]) {
@@ -92,6 +95,7 @@ test("simulated viewer at frame 120 preserves the base, mask, wordmark and exact
     await button(page, "Reset layers").click();
   }
   await position.fill("0");
+  await proximity.fill("0");
   expect((await pixels(page)) === left).toBe(true);
   await button(page, "Reset viewer").click();
   await expect(slider(page)).toHaveValue("120");

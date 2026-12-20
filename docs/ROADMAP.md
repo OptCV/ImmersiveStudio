@@ -38,6 +38,17 @@ Use [STATUS.md](../STATUS.md) as the only progress register. These are delivery 
 
 Requires the M5 software, a known installation, a person able to observe it and explicit authorization for the trial. Run the physical checklist in [TESTING.md](TESTING.md). Keep F01 deferred until those conditions are met. Treat the result as installation-specific.
 
-## Future work outside this build
+## M6 · Interactive authoring and baked 3D
 
-When requested, explore a vetted live-scene package with video fallback, one-camera presence detection with local processing, then optional real-time 3D. Separate commercial work may add remote campaign distribution, R2 storage, multi-location scheduling or client access. Record new requirements before adding scope. No dependency on these features belongs in the local player.
+Follow the [M6 scope](../PostM5/M6_PROMPT.md) and [acceptance matrix](../PostM5/guides/ACCEPTANCE.md). The original 3D deferral ends for source preview and baked delivery. F01 remains independent.
+
+- **T12** · Verify and preserve M5, its source, capture path and v1 reader.
+- **T13** · Extend T11 with focused input, a deterministic reducer, gestures and replay on the paused 2D scene.
+- **T14** · Import constrained local GLBs into interactive copies. Add a transparent Three.js subject pass shared by preview and export. Preserve the six roles and fallback.
+- **T15** · Exercise both supplied products, saved defaults, replay, baked v1 delivery, portability, failure handling and measurements.
+
+## M7 and later · Separately scoped
+
+See [later prompts](../PostM5/guides/NEXT_PROMPTS.md) and [playback and vision](../PostM5/guides/PLAYBACK_VISION.md). M7 starts with **T16** independent v1 and live packages, then **T17** offline live playback with fallback and **T18** reactive lighting. M8 covers **T19–T20** authorized one-camera input and recognition. F02 needs separate authorization and evidence. M9 **T21–T22** is a conditional spatial study.
+
+Commercial distribution and account infrastructure remain outside the local application.

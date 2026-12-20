@@ -297,6 +297,37 @@ aside {
   border-top: 1px solid var(--line);
   border-bottom: none;
 }
+.art[tabindex]:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
+  touch-action: none;
+  cursor: crosshair;
+}
+.viewer output,
+.viewer p {
+  display: block;
+  margin: 4px 6px;
+  font-size: 11px;
+}
+.viewer output {
+  color: var(--accent);
+  font-family: var(--mono);
+  text-transform: capitalize;
+}
+.viewer div:not(:first-child) button {
+  font-size: 11px;
+  background: var(--selected);
+  padding: 4px 7px;
+  margin: 2px 0;
+}
+.left:has(.viewer output) .list {
+  overflow: auto;
+  flex: 1;
+  min-height: 110px;
+}
+.left:has(.viewer output) .note span {
+  display: none;
+}
 .viewer div {
   display: flex;
   justify-content: space-between;

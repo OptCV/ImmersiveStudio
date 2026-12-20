@@ -8,11 +8,15 @@ async function setup({
   doc,
   fonts,
   images,
+  models,
 }: {
   doc: Source;
   fonts: string[];
   images: [string, string][];
+  models: [string, string][];
 }) {
+  if (fonts.length !== 2 || fonts.some((f) => !f))
+    throw Error("Missing Newsreader font. Restore local fonts.");
   for (const [i, font] of fonts.entries()) {
     const face = new FontFace(
       "Newsreader",
@@ -32,6 +36,19 @@ async function setup({
     assets.set(key, c.canvas);
   }
   const project = validateProject(doc.campaign, doc.scene, doc.lighting);
+  const pass = models.length
+    ? await (
+        await import("../render/models")
+      ).createModelPass(
+        new Map(
+          models.map(([key, data]) => [
+            key,
+            Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer,
+          ]),
+        ),
+      )
+    : undefined;
+  if (pass) window.addEventListener("pagehide", pass.dispose, { once: true });
   const { width, height } = doc.campaign.canvas;
   const c = sheet(width, height),
     draw = createRenderer();
@@ -41,6 +58,7 @@ async function setup({
       doc.campaign,
       evaluate(project, index).operations,
       assets,
+      pass,
     );
     return { png: c.canvas.toDataURL().split(",")[1], warnings };
   };

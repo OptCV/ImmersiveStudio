@@ -62,7 +62,17 @@ type LightSink = {
 
 Treat these as boundary sketches. Derive the concrete project and output types from validated data. Both x and proximity range from 0 to 1. Default viewer state is absent with x = 0.5 and proximity = 0. A sink accepts the newest mapped frame and never stalls the clock. Imported campaign data cannot choose a renderer executable or a network destination.
 
-Viewer input is validated by the pure evaluator. At either horizontal extreme the generated backdrop travels up to 4% against the viewer, within the available overscan. Back dust moves 1.6% against the viewer, front dust moves 7% with them, and the glint moves up to 0.16 of its sweep within the product mask. The stage base stays fixed. Proximity scales cinematic light from 1 to 1.24 in linear space before sRGB clamping. Imported backgrounds keep their original placement. These are preview operations only. Neither the saved source nor the package format changes.
+The original three-field viewer input remains supported. Its generated backdrop travels up to 4% against the viewer within overscan, back dust moves 1.6% against them, front dust travels 7% with them and proximity scales cinematic gain up to 1.24. The glint moves up to 0.16 of its sweep inside the product mask. The plinth and imported backgrounds stay fixed.
+
+### Interactive source preview and capture
+
+The [focused adapter](../src/studio/Viewer.tsx) owns a session, sequence and monotonic interaction time. It coalesces pointer moves, discards interrupted drags and passes gesture edges and normalized state to the [pure reducer](../src/core/interaction.ts). The same reducer consumes the bundled synthetic trace at its recorded times. Hysteresis, group precedence, swipe and raise cooldowns and reset live here. Only four recent events are retained. A temporary presentation selects the active model, mask, palette, offer and lighting together. The inspector still edits the authored campaign.
+
+This adapter adds reaction data to inspection. It uses 2.5% background travel, 5% front dust, vertical glint travel, a near offer, a brief shimmer and up to ±18° yaw. A directional tint mixes into the draft wall in linear light with weight at most 0.25 times proximity. Group and absence remove the personal component. The transport supplies the only campaign frame. No simulation state crosses the saved revision or export boundary.
+
+The [local importer](../src/server/glb.ts) validates the GLB before the browser generates its hashed still. Project routes stage the model and still under the current project, then publish a [portable copy](AD_FORMAT.md#interactive-layered-110). The service checks bytes again before serving model data. The browser permits only embedded resources via blob URLs. Switching projects aborts stale requests and releases geometries, materials, textures and the WebGL context.
+
+The [model pass](../src/render/models.ts) preloads two products in Studio. Capture prepares the authored selection only. Both use an orthographic camera, a fixed envelope for ±24°, local virtual studio lights, a reflection environment and sRGB output. The shared Canvas renderer projects a contact shadow from the lower silhouette, composites the transparent product, masks the glint at display resolution and draws the separate trail, front dust and branding. It never draws the wall. Capture fails on a missing font, model or WebGL context. The neutral PNG is an explicitly labeled preview fallback.
 
 ## Local service contract
 

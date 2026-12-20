@@ -15,7 +15,13 @@ let browser: Browser | undefined;
 process.once("disconnect", () => void browser?.close());
 
 async function render(job: CaptureJob) {
-  browser = await chromium.launch({ channel: "msedge" }).catch(() => {
+  // Drawing a WebGL surface can promote Canvas 2D mid-shot in Edge. Keep
+  // compositing on one raster backend while Three.js retains WebGL 2.
+  const args =
+    "scene" in job && job.scene.models.length
+      ? ["--disable-accelerated-2d-canvas"]
+      : [];
+  browser = await chromium.launch({ channel: "msedge", args }).catch(() => {
     throw Error(
       "Install Microsoft Edge " + job.renderer + " for local capture.",
     );

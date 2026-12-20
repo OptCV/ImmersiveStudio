@@ -1,14 +1,16 @@
 import type { Asset, Element, Role } from "./schema";
 import { type Project, sample } from "./project";
 import { envelope, normalize, smooth } from "./time";
-import { cinematic } from "../lighting/cinematic";
+import { cinematic, zones, linearChannel, srgb } from "../lighting/cinematic";
 import { z } from "zod";
+import { yaw } from "./product";
 
 export type Inspection = {
   hidden?: readonly Role[];
   solo?: Role;
   hiddenIds?: readonly string[];
   viewer?: ViewerInput;
+  reaction?: { y: number; near: boolean; flare: number };
 };
 const unit = z.number().min(0).max(1);
 const viewerSchema = z.strictObject({
@@ -53,6 +55,8 @@ export type Operation = {
   particles?: ReturnType<typeof dust>;
   backdropShift?: number;
   viewerGlint?: boolean;
+  vertical?: number;
+  model?: { id: string; yaw: number };
   opacity: number;
   progress: number;
   color?: string;
@@ -69,6 +73,7 @@ export function evaluate(
   const viewer = inspection.viewer && viewerSchema.parse(inspection.viewer);
   const lateral = viewer?.present ? viewer.x * 2 - 1 : 0;
   const proximity = viewer?.present ? viewer.proximity : 0;
+  const reaction = inspection.reaction;
   const enabled = (el: Element) =>
     el.visible &&
     el.start <= frame &&
@@ -105,10 +110,21 @@ export function evaluate(
       if (!op.subject) continue;
       op.opacity *= op.subject.opacity;
     }
+    const product = campaign.product;
+    if (
+      product &&
+      (element.id === product.target ||
+        op.subject?.element.id === product.target)
+    )
+      op.model = {
+        id: product.models[product.selected].id,
+        yaw: yaw(product, frame, lateral),
+      };
     if (element.kind === "asset") {
       op.asset = assets.get(element.assetId);
       if (lateral && op.asset?.generator === "stoneStage")
-        op.backdropShift = -lateral * Math.min(0.04, op.asset.overscan);
+        op.backdropShift =
+          -lateral * Math.min(reaction ? 0.025 : 0.04, op.asset.overscan);
       if (op.asset?.generator === "goldDust") {
         const front = element.plane === "front";
         op.particles = dust(
@@ -120,11 +136,17 @@ export function evaluate(
         );
         if (lateral)
           for (const mote of op.particles)
-            mote.x += lateral * (front ? 0.07 : -0.016);
+            mote.x += lateral * (front ? (reaction ? 0.05 : 0.07) : -0.016);
+        if (front && reaction?.flare)
+          op.opacity = Math.min(1, op.opacity + reaction.flare * 0.65);
       }
     }
     if ("colorSlot" in element) op.color = campaign.palette[element.colorSlot];
-    if (lateral && element.kind === "glint") {
+    if (reaction?.near && (element.id === "cta" || element.id === "headline"))
+      op.opacity = element.opacity;
+    if (reaction && element.kind === "glint")
+      op.vertical = (reaction.y - 0.5) * 240;
+    if ((lateral || op.vertical) && element.kind === "glint") {
       op.viewerGlint = true;
       op.progress = Math.min(1, Math.max(0, op.progress + 0.16 * lateral));
     }
@@ -147,8 +169,23 @@ export function evaluate(
         campaign.markers,
         frame,
         undefined,
-        1 + 0.24 * proximity,
+        reaction ? 1 : 1 + 0.24 * proximity,
       )
     : new Uint8Array(lighting.layout.reduce((a, b) => a + b) * 3);
+  if (on && reaction && proximity) {
+    const tint = [1, 3, 5].map(
+      (i) =>
+        linearChannel[parseInt(campaign.palette.light.slice(i, i + 2), 16)],
+    );
+    zones(lighting.layout).forEach(({ edge, t }, i) => {
+      const x =
+        edge === "left" ? 0 : edge === "right" ? 1 : edge === "top" ? t : 1 - t;
+      const mix = 0.25 * proximity * (1 - Math.abs(x - (lateral + 1) / 2));
+      for (let j = 0; j < 3; j++) {
+        const k = 3 * i + j;
+        rgb[k] = srgb(linearChannel[rgb[k]] * (1 - mix) + tint[j] * mix);
+      }
+    });
+  }
   return { frame, operations, rgb };
 }

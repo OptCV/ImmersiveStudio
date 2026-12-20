@@ -157,6 +157,21 @@ header .projects,
   text-align: center;
   cursor: pointer;
 }
+.modelImport summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 550;
+  padding: 5px 0;
+}
+.modelImport :is(label, button, p) {
+  margin: 6px 0;
+}
+.modelImport small {
+  display: block;
+}
+.left:has(.viewer output) .campaignTools {
+  display: none;
+}
 .upload input {
   position: absolute;
   inset: 0;

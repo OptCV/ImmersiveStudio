@@ -21,6 +21,8 @@ import {
 import { fileAsset, imageId, type FileAsset } from "../core/schema";
 import { checkWorking, maxUpload, prepareImage } from "./images";
 import { StoreError, within, read, readJSON } from "./files";
+import { maxModel, modelAsset, modelId } from "../core/product";
+import { digest, inspectGLB, readModel } from "./glb";
 export { StoreError, within, read, readJSON };
 
 export const projectId = z.string().regex(/^p-[a-f0-9]{32}$/);
@@ -48,6 +50,10 @@ export function loadDirectory(directory: string, editor = false) {
     lighting: readJSON(base, "cues.json"),
   };
   const doc = editor ? editable(parts) : normalize(parts);
+  for (const a of Object.values(doc.campaign.product?.models ?? {})) {
+    readModel(base, a);
+    readModel(base, a, true);
+  }
   for (const asset of files(doc)) {
     read(base, asset.original, maxUpload);
     checkWorking(read(base, asset.path, 18 * 1024 * 1024), asset);
@@ -146,9 +152,63 @@ export class ProjectStore {
     const previous = this.snapshot(id);
     if (previous.doc.campaign.revision !== expected) conflict();
     const doc = editable(input);
+    if (previous.doc.campaign.version !== doc.campaign.version)
+      throw new StoreError("Save as an interactive copy first.");
     if (doc.campaign.id !== id || doc.campaign.revision !== expected)
       throw new StoreError("Invalid base revision");
     return this.publish(doc, previous, expected);
+  }
+  async stageModel(id: string, credit: string, bytes: Uint8Array) {
+    this.head(id);
+    const report = await inspectGLB(bytes);
+    const key = "glb-" + uid();
+    const dir = within(this.base(id), "uploads", key);
+    mkdirSync(dir, { recursive: true });
+    mkdirSync(join(dir, "assets"));
+    const path = "assets/" + key + ".glb",
+      still = "assets/" + key + ".png";
+    write(dir, path, bytes);
+    write(
+      dir,
+      "report.json",
+      json({ id: key, path, still, credit, ...report }),
+    );
+    return { key, sha256: report.sha256 };
+  }
+  async stageStill(id: string, key: string, bytes: Uint8Array) {
+    const dir = within(this.base(id), "uploads", modelId.parse(key));
+    const asset = modelAsset.parse({
+      ...z.record(z.string(), z.unknown()).parse(readJSON(dir, "report.json")),
+      stillHash: digest(bytes),
+    });
+    const image = new Bun.Image(bytes, { maxPixels: 2048 * 2048 });
+    const metadata = await image.metadata();
+    if (
+      metadata.format !== "png" ||
+      metadata.width > 2048 ||
+      metadata.height > 2048 ||
+      bytes.length > maxModel
+    )
+      throw new StoreError("Expected a model preview PNG up to 2048 pixels.");
+    await image.resize(1, 1).png().buffer();
+    write(dir, asset.still, bytes);
+    write(dir, "asset.json", json(asset));
+    return asset;
+  }
+  async model(id: string, key: string, revision: number, still: boolean) {
+    modelId.parse(key);
+    const snap = revision ? this.snapshot(id) : undefined;
+    if (snap && snap.doc.campaign.revision !== revision) conflict();
+    const base = snap?.path ?? within(this.base(id), "uploads", key);
+    const a = snap
+      ? Object.values(snap.doc.campaign.product?.models ?? {}).find(
+          (m) => m.id === key,
+        )
+      : modelAsset.parse(readJSON(base, "asset.json"));
+    if (!a || a.id !== key) throw new StoreError("Unknown model", 404);
+    const bytes = readModel(base, a, still);
+    if (!still) await inspectGLB(bytes);
+    return bytes;
   }
   async stage(
     id: string,
@@ -209,6 +269,19 @@ export class ProjectStore {
         write(stage, asset.path, working);
       }
       if (previous) {
+        for (const a of Object.values(c.product?.models ?? {})) {
+          const saved = Object.values(
+            previous.doc.campaign.product?.models ?? {},
+          ).find((m) => m.id === a.id);
+          const src = saved
+            ? previous.path
+            : within(this.base(previous.doc.campaign.id), "uploads", a.id);
+          const known = saved ?? modelAsset.parse(readJSON(src, "asset.json"));
+          if (json(known) !== json(a))
+            throw new StoreError("Model metadata mismatch");
+          write(stage, a.path, readModel(src, a));
+          write(stage, a.still, readModel(src, a, true));
+        }
         for (const a of files(doc)) {
           const saved = files(previous.doc).find((img) => img.id === a.id);
           const src = saved

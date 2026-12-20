@@ -2,6 +2,8 @@
 
 Build the web-first signage studio for Velazquez Dev. Protect the six independent creative roles, portable editable sources, deterministic rendering and offline playback. Assume a single Windows workstation, one monitor and simulated lighting unless the current task says otherwise.
 
+For post-M5 work see [the extension](PostM5/START_HERE.md) and [M6](PostM5/M6_PROMPT.md). M6 enables simulated behavior and local 3D source work with baked v1 delivery. Keep live editions, camera input and field authorization separate. Continue using the existing roadmap and single STATUS handoff.
+
 ## At the start of each task
 
 1. Read the user's current request and applicable instructions. Read [STATUS.md](STATUS.md) and the relevant section of [the roadmap](docs/ROADMAP.md). On first implementation or after a major scope change, read [MASTER_PROMPT.md](MASTER_PROMPT.md). Read [decisions](docs/DECISIONS.md) before changing a boundary.

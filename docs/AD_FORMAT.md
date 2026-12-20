@@ -60,6 +60,16 @@ An image registry entry omits `generator` and carries an `img-` ID followed by 3
 
 The optional brief field `aspect` defaults to portrait. Landscape uses 1920 × 1080, a 32/18/32/18 clockwise layout, left-aligned grouping of centered copy and a right-hand subject. Both arrangements retain a 71% baseline. For all four cues the light color comes from the palette. Intensities scale in proportion to the reference 0.55 bloom. Base channels scale by the new tint relative to the warm tint. See the [designer guide](DESIGNER.md) for the optional CLI-only image list and ID fields. The HTTP API accepts direct image uploads separately and never resolves a client-supplied brief path.
 
+### Interactive layered 1.1.0
+
+**Save as interactive copy** creates a new project. Existing layered and flattened 1.0.0 sources stay readable and retain their version when saved. Only layered 1.1.0 accepts and requires `campaign.product`. Earlier strict editors should use the unchanged original or the baked review package. For a reproducible source example use [the demo importer](../README.md#interactive-3d-demo). Back up the printed revision directory, including its assets, scene and cues.
+
+The [product schema](../src/core/product.ts) binds version 1, kind `model3d`, to the existing `hero` subject with the `bottle` asset slot, contain fit, anchor [0.5, 1] and `base-center` pivot. The authored `selected` value is `gold` or `blue`. Each entry in `models` holds its immutable local ID, credit, GLB and still paths, SHA-256 digests, triangle count, estimated texture bytes and warnings. IDs are `glb-` plus 32 lowercase hex digits. Only `assets/<id>.glb` and `assets/<id>.png` resolve. No kit paths, sensor state, event log or renderer objects enter the source.
+
+Orientation spans −24° to 24°, final absolute limit 0° to 24° and turn 0° to 12°. Defaults are 0°, 24° and 6°. The 360-frame shot at 30 fps eases through −turn, zero, +turn, zero and −turn at frames 0, 120, 180, 255 and virtual 360. Only frames 0–359 are delivered. The package remains [prerendered v1](#compiled-playback-v1).
+
+Studio accepts one static binary glTF 2.0 scene per slot. Use normals, triangle meshes, opaque or masked PBR materials and embedded PNG or JPEG. No URI, extras, extensions, animation, morphs, skins, sparse accessors, cameras or external decoders. [Intake](../src/server/glb.ts) caps each GLB at 10 MiB with at most 1 MiB of JSON, 128 nodes at depth ≤24, 24 MiB of accessor data, 100,000 triangles, 24 primitives and eight textures up to 2,048 pixels per side. Both slots together get 64 MiB of estimated RGBA8 texture storage with mipmaps. The browser requires a nonempty model with projected width divided by height between 0.15 and 4. These are Studio limits. Validation errors block publication.
+
 ### Flattened 1.0.0 example
 
 The M3 reader adds a separate schema in [flat.ts](../src/build/flat.ts). Existing layered documents are unchanged. Older layered readers cannot edit a flattened source. No migration is necessary. A 12-second normalized clip could have this campaign. Supply its actual local file and a matching cue document. Use the frame count measured after normalization.

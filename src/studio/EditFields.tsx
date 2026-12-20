@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { edges, type Cue, type Element, type FileAsset } from "../core/schema";
 import type { Editor } from "./useEditor";
 import { bindImage, setAspect } from "../core/source";
+import { applyVariant } from "../core/variant";
+import { defaults } from "../core/product";
 function Numeric({
   label,
   value,
@@ -137,6 +139,110 @@ function CueFields({ cue, editor: e }: { cue: Cue; editor: Editor }) {
     </fieldset>
   );
 }
+function Models({ e }: { e: Editor }) {
+  const p = e.source.campaign.product;
+  const [files, choose] = useState<{ gold?: File; blue?: File }>({});
+  const pick = (key: "gold" | "blue") => (
+    <label key={key} className="upload">
+      {p ? "Replace " : ""}
+      {key === "gold" ? "Gold" : "Blue"} GLB
+      <input
+        type="file"
+        accept=".glb"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) {
+            if (p) void e.replaceModel(key, file);
+            else choose({ ...files, [key]: file });
+          }
+          event.target.value = "";
+        }}
+      />
+    </label>
+  );
+  if (!p)
+    return (
+      <details className="modelImport">
+        <summary>Interactive 3D copy</summary>
+        <p>
+          Choose two static bottles up to 10 MiB each. The new copy uses the
+          Golden Hour palette, offer and lighting. The original stays intact.
+        </p>
+        {pick("gold")}
+        <small>{files.gold?.name}</small>
+        {pick("blue")}
+        <small>{files.blue?.name}</small>
+        <button
+          type="button"
+          className="primary"
+          disabled={!files.gold || !files.blue}
+          onClick={() => void e.interactive(files.gold!, files.blue!)}
+        >
+          Save as interactive copy
+        </button>
+      </details>
+    );
+  const active = p.models[p.selected];
+  return (
+    <>
+      <label>
+        Authored product
+        <select
+          value={p.selected}
+          onChange={(event) =>
+            e.edit((doc) =>
+              applyVariant(
+                doc,
+                event.target.value === "blue" ? "blue" : "gold",
+              ),
+            )
+          }
+        >
+          <option value="gold">Golden Hour</option>
+          <option value="blue">Blue Hour</option>
+        </select>
+      </label>
+      <small>
+        Contain · Base center · {active.triangles.toLocaleString("en-US")}{" "}
+        triangles
+      </small>
+      <small>{active.credit}</small>
+      {active.warnings.map((w, i) => (
+        <small key={i}>{w}</small>
+      ))}
+      <div className="fields">
+        {(["orientation", "limit", "turn"] as const).map((key, i) => (
+          <Numeric
+            key={key}
+            label={["Front (°)", "Yaw limit (°)", "Turn (°)"][i]}
+            value={p[key]}
+            min={i === 0 ? -24 : 0}
+            max={i === 2 ? 12 : 24}
+            change={(n) => e.edit((doc) => (doc.campaign.product![key] = n))}
+          />
+        ))}
+        <button
+          onClick={() =>
+            e.edit((doc) => Object.assign(doc.campaign.product!, defaults))
+          }
+        >
+          Reset turn
+        </button>
+      </div>
+      <button
+        aria-pressed={e.fallback}
+        onClick={() => e.showFallback(!e.fallback)}
+      >
+        Preview fallback
+      </button>
+      <details className="modelImport">
+        <summary>Replace 3D assets</summary>
+        {pick("gold")}
+        {pick("blue")}
+      </details>
+    </>
+  );
+}
 export function EditFields({ editor: e, id }: { editor: Editor; id: string }) {
   const cue = e.source.lighting.cues.find((item) => item.id === id);
   if (cue) return <CueFields cue={cue} editor={e} />;
@@ -161,7 +267,8 @@ export function EditFields({ editor: e, id }: { editor: Editor; id: string }) {
   );
   return (
     <fieldset className="editFields" disabled={e.busy}>
-      {usage === "subject" && bottle && (
+      {usage === "subject" && <Models e={e} />}
+      {usage === "subject" && bottle && !e.source.campaign.product && (
         <label>
           Product shape
           <select
@@ -251,7 +358,7 @@ export function EditFields({ editor: e, id }: { editor: Editor; id: string }) {
           />
         )}
       </div>
-      {usage && (
+      {usage && !(usage === "subject" && e.source.campaign.product) && (
         <>
           <label className="upload">
             {usage === "branding"

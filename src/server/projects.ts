@@ -17,7 +17,7 @@ export function projectRoutes(store: ProjectStore, origin: string) {
     )
       return c.json({ error: "Open this project in local Studio." }, 403);
     if (c.req.method !== "GET") {
-      const image = c.req.path.endsWith("/assets");
+      const image = /\/(assets|models|stills)$/.test(c.req.path);
       const size = Number(c.req.header("Content-Length"));
       if (
         !Number.isSafeInteger(size) ||
@@ -78,6 +78,45 @@ export function projectRoutes(store: ProjectStore, origin: string) {
       ),
       201,
     );
+  });
+  api.post("/:id/models", async (c) => {
+    if (decoding) return c.json({ error: "Wait for the current import." }, 429);
+    decoding = true;
+    try {
+      const key = await store.stageModel(
+        c.req.param("id"),
+        fileAsset.shape.credit.parse(c.req.query("credit")),
+        new Uint8Array(await c.req.arrayBuffer()),
+      );
+      return c.json(key, 201);
+    } finally {
+      decoding = false;
+    }
+  });
+  api.post("/:id/stills", async (c) =>
+    c.json(
+      await store.stageStill(
+        c.req.param("id"),
+        c.req.query("key") ?? "",
+        new Uint8Array(await c.req.arrayBuffer()),
+      ),
+      201,
+    ),
+  );
+  api.get("/:id/models/:key", async (c) => {
+    const still = c.req.query("still") === "1";
+    const bytes = await store.model(
+      c.req.param("id"),
+      c.req.param("key"),
+      z.coerce.number().int().nonnegative().parse(c.req.query("revision")),
+      still,
+    );
+    return new Response(bytes, {
+      headers: {
+        "Content-Type": still ? "image/png" : "model/gltf-binary",
+        "Cache-Control": "no-store",
+      },
+    });
   });
   api.post("/:id/assets", async (c) => {
     if (decoding)

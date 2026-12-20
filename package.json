@@ -21,15 +21,19 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test tests",
     "test:browser": "bun browser/run.ts",
+    "test:m6": "STUDIO_M6=test bun browser/run.ts m6.spec.ts",
+    "demo:3d": "STUDIO_M6=demo bun browser/run.ts m6.spec.ts",
     "test:delivery": "STUDIO_TEST_DELIVERY=1 bun browser/run.ts full-delivery.spec.ts",
     "check": "bun run typecheck && bun run test && bun run build && bun run build:player"
   },
   "dependencies": {
     "@fontsource/newsreader": "5.3.0",
+    "gltf-validator": "2.0.0-dev.3.10",
     "hono": "4.13.7",
     "pngjs": "7.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "three": "0.187.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -37,6 +41,7 @@
     "@types/bun": "1.4.5",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
     "prettier": "3.9.6",
     "typescript": "6.0.3",
     "vite": "8.4.0"

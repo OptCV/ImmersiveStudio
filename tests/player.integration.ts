@@ -23,7 +23,9 @@ test("standalone Player validates transfers, serves ranges, restores the prior s
   const temp = mkdtempSync(join(tmpdir(), "Player test "));
   const cwd = join(temp, "installation");
   const home = join(cwd, "data");
-  cpSync("player-dist", cwd, { recursive: true });
+  cpSync(process.env.PLAYER_TEST_DIST || "player-dist", cwd, {
+    recursive: true,
+  });
   const base = "http://127.0.0.1:5174";
   let service: ReturnType<typeof Bun.spawn> | undefined;
   const state = async () =>

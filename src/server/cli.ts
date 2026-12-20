@@ -14,6 +14,7 @@ import { maxUpload, prepareImage } from "./images";
 import { loadFlat } from "../build/flat";
 import { checkInput } from "../build/media";
 import { preflight, runContext } from "../build/tools";
+import { inspectGLB, readModel } from "./glb";
 
 const local = z.string().regex(/^[a-z][a-z0-9-]{0,63}$/);
 const briefFile = briefSchema.extend({
@@ -71,6 +72,14 @@ export async function createFromFile(file: string, store: ProjectStore) {
 export async function validateDirectory(dir: string) {
   const base = realpathSync(dir);
   const doc = loadDirectory(base);
+  for (const asset of Object.values(doc.campaign.product?.models ?? {})) {
+    const report = await inspectGLB(readModel(base, asset));
+    if (
+      report.textureBytes !== asset.textureBytes ||
+      report.triangles !== asset.triangles
+    )
+      throw Error("Model metadata mismatch.");
+  }
   for (const asset of files(doc)) {
     const original = read(base, asset.original, maxUpload);
     const decoded = await prepareImage(original, asset.usage, asset.mediaType);
