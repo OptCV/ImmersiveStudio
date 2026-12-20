@@ -20,7 +20,15 @@ Maximum input is 12 MiB, 16 million pixels and 8192 pixels per side. The worksta
 - Inspect 0, 120, 165, 180, 255 and the wrap from 359 to 0. At 120 solo the product and the effects separately. At 180 turn off environmental lighting. Check that the trail stays on screen. **Clean** hides wall spill and diagnostic zones.
 - Click **Set 195** for a half-second delay. **Apply timing** adds the previewed marker to your draft. Save to persist it. The eye buttons, solo, zoom and zone overlay remain temporary.
 - If another tab saves first, use **Save copy** to preserve your draft separately, or **Reopen** to load the latest revision and discard local edits. On a disk error, keep the tab open, check the workspace and retry. After an interruption, reopen from **Projects**. Back up the workspace with Studio stopped. Restore from a backup if files are missing.
-- The preview estimates cinematic light. The source retains hybrid as the intended final mode. M2 creates editable revisions only. Video encoding, approval proofs, portable packages and installed playback are later milestones.
+- The preview estimates cinematic light. The source retains hybrid as the intended final mode. Review the actual exported frames before approval.
+
+## Cues and delivery
+
+1. On an editable copy, expand **Environmental Lighting**. Select the sweep, fade, bloom or hold. Set its color, level and edge. Enter a start and exclusive end for fixed intervals. The bloom follows the shared marker and has attack and release controls. Set global palette and wall peak first because these reset the individual tints and levels.
+2. Save changes. Open **Export** and choose **Saved campaign**. Ambient follows decoded edge colors, cinematic uses authored cues and hybrid adds cues to the sampled edges. The reference uses hybrid. The editor's temporary visibility, marker experiments and wall settings stay out of the clean video.
+3. Alternatively choose **Flattened MP4**. Supply a single upright square-pixel H.264 clip up to 60 seconds and 128 MiB, at most 4096 pixels on either side and 8.5 million pixels total. Choose the orientation. Contain preserves the whole picture and excludes the added bars from light sampling. Center crop fills the screen and can trim artwork. Studio normalizes to silent 30 fps. Set the color, intensity and edge for a fade over the clip. Ambient ignores the fade. Replace the file and rebuild to create a new source. Independent elements are unavailable in a finished video.
+4. Choose **Build package**. Keep the dialog open during progress or cancel the job. If another tab saved a new revision, reopen it before retrying. Check warnings and review the clean video, then open the separate wall sheet. Verify the right-edge cue lines up with the trail, the closing offer fits and the loop is smooth. Use the printed package path for inspection and copying. Copy the four-member package only after validation.
+5. Keep earlier deliveries for recovery. To change more cues on a flattened source, copy its entire sibling `source/` directory, increment the revision, edit `cues.json` on that copy and use `validate-ad` and `build-ad`. The layered project library is separate. Keep usage rights with original footage. Back up and budget disk space for each full export.
 
 ## Blank brief
 

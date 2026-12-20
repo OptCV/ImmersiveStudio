@@ -43,30 +43,9 @@ export function validateProject(
   const lighting = parse(campaign.lighting, lightingSchema, cues);
   const assets = unique("campaign.json", campaign.assets);
   const byElement = unique(campaign.scene, elements);
-  unique(campaign.lighting, lighting.cues);
-  const { markers, frameCount } = campaign;
-  for (const [name, time] of Object.entries(markers)) {
-    if (time >= frameCount)
-      throw Error("campaign.json · markers." + name + " outside duration");
-  }
-  function marker(where: string, name: string) {
-    if (!Object.hasOwn(markers, name))
-      throw Error(where + " missing marker " + name);
-    return markers[name];
-  }
-  function checkPeak(
-    where: string,
-    item: { peakMarker: string; attackFrames: number; releaseFrames: number },
-  ) {
-    const peak = marker(where + "peakMarker", item.peakMarker);
-    if (peak - item.attackFrames < 0 || peak + item.releaseFrames > frameCount)
-      throw Error(where + "attackFrames/releaseFrames outside duration");
-    return peak;
-  }
-  function checkInterval(where: string, start: number, end: number) {
-    if (start >= end || end > frameCount)
-      throw Error(where + "start/end outside duration or empty");
-  }
+  const { frameCount } = campaign;
+  const timing = timingChecks(campaign);
+  const { marker, checkPeak, checkInterval } = timing;
   function resolve(where: string, track?: Track) {
     const seen = new Set<number>();
     return track
@@ -127,21 +106,7 @@ export function validateProject(
         progress: resolve(where + "tracks.progress", element.tracks.progress),
       };
     });
-  for (const cue of lighting.cues) {
-    const where = campaign.lighting + " · " + cue.id + " · ";
-    if (cue.target.from >= cue.target.to)
-      throw Error(where + "target.from must precede to");
-    if (cue.effect === "bloom") checkPeak(where, cue);
-    else {
-      checkInterval(where, cue.start, cue.end);
-      if (
-        cue.effect === "hold" &&
-        cue.fadeInFrames + cue.fadeOutFrames > cue.end - cue.start
-      )
-        throw Error(where + "fadeInFrames/fadeOutFrames overlap");
-    }
-  }
-  lighting.cues.sort((a, b) => a.priority - b.priority || byId(a, b));
+  validateLighting(campaign, lighting, timing);
   return { campaign, assets, layers, lighting };
 }
 export type Project = ReturnType<typeof validateProject>;
@@ -162,4 +127,58 @@ export function sample(track: ResolvedTrack, frame: number, fallback: number) {
     left = right;
   }
   return left.value;
+}
+
+type Timeline = Pick<
+  z.infer<typeof campaignSchema>,
+  "markers" | "frameCount" | "lighting"
+>;
+function timingChecks(campaign: Timeline) {
+  const { markers, frameCount } = campaign;
+  for (const [name, time] of Object.entries(markers)) {
+    if (time >= frameCount)
+      throw Error("campaign.json · markers." + name + " outside duration");
+  }
+  function marker(where: string, name: string) {
+    if (!Object.hasOwn(markers, name))
+      throw Error(where + " missing marker " + name);
+    return markers[name];
+  }
+  function checkPeak(
+    where: string,
+    item: { peakMarker: string; attackFrames: number; releaseFrames: number },
+  ) {
+    const peak = marker(where + "peakMarker", item.peakMarker);
+    if (peak - item.attackFrames < 0 || peak + item.releaseFrames > frameCount)
+      throw Error(where + "attackFrames/releaseFrames outside duration");
+    return peak;
+  }
+  function checkInterval(where: string, start: number, end: number) {
+    if (start >= end || end > frameCount)
+      throw Error(where + "start/end outside duration or empty");
+  }
+  return { marker, checkPeak, checkInterval };
+}
+export function validateLighting(
+  campaign: Timeline,
+  lighting: z.infer<typeof lightingSchema>,
+  timing = timingChecks(campaign),
+) {
+  unique(campaign.lighting, lighting.cues);
+  const { checkPeak, checkInterval } = timing;
+  for (const cue of lighting.cues) {
+    const where = campaign.lighting + " · " + cue.id + " · ";
+    if (cue.target.from >= cue.target.to)
+      throw Error(where + "target.from must precede to");
+    if (cue.effect === "bloom") checkPeak(where, cue);
+    else {
+      checkInterval(where, cue.start, cue.end);
+      if (
+        cue.effect === "hold" &&
+        cue.fadeInFrames + cue.fadeOutFrames > cue.end - cue.start
+      )
+        throw Error(where + "fadeInFrames/fadeOutFrames overlap");
+    }
+  }
+  lighting.cues.sort((a, b) => a.priority - b.priority || byId(a, b));
 }

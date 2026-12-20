@@ -1,6 +1,9 @@
 import { Hono } from "hono";
+import { locate } from "../build/tools";
 import { ProjectStore } from "./store";
 import { projectRoutes } from "./projects";
+import { jobs } from "./jobs";
+import { videoLimit } from "../build/media";
 import { version } from "../../package.json";
 
 export const host = "127.0.0.1";
@@ -8,6 +11,9 @@ export const address = host + ":5173";
 export const origin = "http://" + address;
 
 export function health() {
+  const missingOptional = (["ffmpeg", "ffprobe"] as const).filter(
+    (name) => !locate(name),
+  );
   return {
     service: "Immersive Studio",
     version,
@@ -16,9 +22,9 @@ export function health() {
       simulation: true,
       projects: true,
       physicalOutput: false,
-      export: false,
+      export: !missingOptional.length,
     },
-    missingOptional: ["ffmpeg", "ffprobe"].filter((name) => !Bun.which(name)),
+    missingOptional,
   };
 }
 
@@ -35,7 +41,9 @@ export function serveLocal(bundle = false, store = new ProjectStore()) {
     await next();
   });
   app.get("/api/health", (c) => c.json(health()));
+  const builds = jobs(store, origin);
   app.route("/api/projects", projectRoutes(store, origin));
+  app.route("/api", builds.api);
   if (bundle) {
     app.get("/", () => new Response(Bun.file("dist/index.html")));
     app.get("/assets/:name", async (c) => {
@@ -50,10 +58,17 @@ export function serveLocal(bundle = false, store = new ProjectStore()) {
       () => new Response(Bun.file("dist/newsreader-license.txt")),
     );
   }
-  return Bun.serve({
-    maxRequestBodySize: 13 * 1024 * 1024,
+  const server = Bun.serve({
+    maxRequestBodySize: videoLimit,
     hostname: host,
     port: bundle ? 5173 : 0,
     fetch: app.fetch,
   });
+  return {
+    port: server.port,
+    async stop(force?: boolean) {
+      await builds.close();
+      await server.stop(force);
+    },
+  };
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Element, FileAsset } from "../core/schema";
+import { edges, type Cue, type Element, type FileAsset } from "../core/schema";
 import type { Editor } from "./useEditor";
 import { bindImage, setAspect } from "../core/source";
 function Numeric({
@@ -41,7 +41,105 @@ function Numeric({
     </label>
   );
 }
+function CueFields({ cue, editor: e }: { cue: Cue; editor: Editor }) {
+  function patch(update: (c: Cue) => void) {
+    e.edit((doc) => update(doc.lighting.cues.find((c) => c.id === cue.id)!));
+  }
+  const duration = e.source.campaign.frameCount;
+  const span = cue.effect === "hold" ? cue.fadeInFrames + cue.fadeOutFrames : 1;
+  return (
+    <fieldset className="editFields" disabled={e.busy}>
+      <div className="fields">
+        <label>
+          Cue color
+          <input
+            type="color"
+            value={cue.color}
+            onChange={(ev) => patch((c) => (c.color = ev.target.value))}
+          />
+        </label>
+        <Numeric
+          label="Cue level (%)"
+          value={cue.intensity * 100}
+          min={0}
+          max={100}
+          change={(n) => patch((c) => (c.intensity = n / 100))}
+        />
+      </div>
+      <label>
+        Target edge
+        <select
+          value={cue.target.edge}
+          onChange={(ev) =>
+            patch(
+              (c) => (c.target.edge = ev.target.value as Cue["target"]["edge"]),
+            )
+          }
+        >
+          {[...edges, "all"].map((edge) => (
+            <option key={edge}>{edge}</option>
+          ))}
+        </select>
+      </label>
+      <div className="fields">
+        {cue.effect === "bloom" ? (
+          <>
+            <Numeric
+              label="Attack frames"
+              min={1}
+              max={151}
+              value={cue.attackFrames}
+              change={(n) =>
+                patch((c) => {
+                  if (c.effect === "bloom") c.attackFrames = Math.round(n);
+                })
+              }
+            />
+            <Numeric
+              label="Release frames"
+              min={1}
+              max={duration - 299}
+              value={cue.releaseFrames}
+              change={(n) =>
+                patch((c) => {
+                  if (c.effect === "bloom") c.releaseFrames = Math.round(n);
+                })
+              }
+            />
+          </>
+        ) : (
+          <>
+            <Numeric
+              label="Start frame"
+              min={0}
+              max={cue.end - span}
+              value={cue.start}
+              change={(n) =>
+                patch((c) => {
+                  if (c.effect !== "bloom") c.start = Math.round(n);
+                })
+              }
+            />
+            <Numeric
+              label="End (exclusive)"
+              min={cue.start + span}
+              max={duration}
+              value={cue.end}
+              change={(n) =>
+                patch((c) => {
+                  if (c.effect !== "bloom") c.end = Math.round(n);
+                })
+              }
+            />
+          </>
+        )}
+      </div>
+    </fieldset>
+  );
+}
 export function EditFields({ editor: e, id }: { editor: Editor; id: string }) {
+  const cue = e.source.lighting.cues.find((item) => item.id === id);
+  if (cue) return <CueFields cue={cue} editor={e} />;
   const el = e.source.scene.elements.find((item) => item.id === id);
   if (!el || (el.kind !== "text" && el.kind !== "asset")) return null;
   function patch(fn: (el: Element) => void) {

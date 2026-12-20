@@ -55,6 +55,14 @@ Run `bun run check` for fast checks. With port 5173 free, run `bun run test:brow
 | 100 and 200 simulated RGB LEDs | 300 and 600 mapped bytes per frame. In the reversed profile LED 0 reads canonical slot 199. |
 | Full white, unit gain and brightness with 0.25 ceiling | Each output channel is at most 63. |
 
+## M3 verification
+
+1. Run `bun run doctor`, `bun run check` and `bun run test:browser`. Inspect `proofs/cue-edit.png` and `proofs/export-dialog.png`. The delivery browser check exercises the missing-tool message when tools are absent and job cancellation when installed.
+2. Run `bun run test:render`. This renders all 360 clean source frames, checks that cue intensity leaves the exact peak PNG unchanged while moving the marker changes it, and writes `proofs/source-wall.png`. This evidence covers source capture only.
+3. With both tools available run `bun run test:media`. This separate suite fails on missing dependencies. The 12-frame fixture exercises encode, ffprobe timestamps, decode, contain and crop, corrupt input, cancellation, immutable delivery, video reuse, all modes, marker edits and tamper detection. Compare decoded RGB to the clean Canvas with mean absolute error under 8 per channel on each frame. This allows lossy H.264 quantization and reduced chroma resolution. Hash comparisons on reused video and RGB8 tracks are exact.
+4. Run the [full build and inspection](../README.md#export-and-inspect). Check 1080 × 1920, 30 fps, 360 frames and 108,000 lighting bytes. Check exactly four package members, clean poster at 255, labels outside the five screens and right-edge spill at 180 only on the wall. Review the clean video, compare against source and inspect the loop in motion. Repeat with a cue edit and a shared marker edit to 195. Record versions, output paths and any discrepancies. Keep the generated files local.
+5. In Studio try **Export → Flattened MP4** with the resulting video. Check contain and crop on a landscape display, review the fade and verify the source still has the original bytes. Rebuild from its saved `source/` directory. Switch back to the layered project and verify that its artwork and revision are unchanged.
+
 ## Field pilot F01
 
 After the software checks, arrange an authorized installation test. Keep a separate dated record with display model, OS/browser, controller firmware, strip arrangement, chosen ceiling and measured timing. Keep private addresses and credentials out of shared records.

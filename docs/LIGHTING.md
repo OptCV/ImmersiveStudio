@@ -32,6 +32,10 @@ For fixed intervals, include `start` and exclude `end`. For a normalized, clampe
 
 At the reference right-edge peak, the two center zones should agree. Check the bloom envelope independently from the ambient image. The brightest pixel in other frames can legitimately exceed a cue. Validate all cue references and ranges. Never let smoothing shift the authored peak. Changing a light intensity alone must not change visual frame bytes.
 
+### M3 sampling details
+
+Partition the active rectangle into contiguous integer bands in traversal order, rounding interval boundaries to the nearest pixel. Sample at least one inward pixel. Each zone averages linear channel values after trimming one high and one low sample per channel when at least three pixels are available. The three-tap filter uses adjacent frames before cue mixing. The clean video stays separate from the simulated wall. The cinematic draft in the editor excludes the final ambient contribution.
+
 ## Physical mapping
 
 Use this order for both a calibrated simulator and a physical adapter.

@@ -1,0 +1,81 @@
+.delivery {
+  width: min(500px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+  line-height: 1.45;
+  font-size: 13px;
+}
+.delivery fieldset {
+  border: 0;
+  display: grid;
+  gap: 14px;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.delivery .segment {
+  justify-self: start;
+}
+.delivery .fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.delivery .fields label + label,
+.delivery fieldset > label + label {
+  margin-top: 0;
+}
+.delivery .fade {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.delivery input[type="color"],
+.editFields input[type="color"] {
+  padding: 2px;
+  height: 32px;
+}
+.delivery .progress,
+.delivery section {
+  border-top: 1px solid #42414b;
+  padding-top: 15px;
+  margin-top: 18px;
+}
+.delivery progress,
+.delivery img,
+.delivery video {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  accent-color: var(--accent);
+}
+.delivery video {
+  max-height: 42vh;
+  background: black;
+}
+.delivery a,
+.export {
+  color: var(--accent);
+}
+.delivery code {
+  overflow-wrap: anywhere;
+  display: block;
+  user-select: all;
+  color: #d8d6df;
+  background: #151519;
+  padding: 8px;
+  border-radius: 6px;
+  margin-top: 8px;
+}
+.delivery [role="alert"] {
+  color: #ffbdb1;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 460px) {
+  header .revision {
+    display: none;
+  }
+  header h1 {
+    min-width: 0;
+  }
+  .editActions button {
+    min-width: 0;
+  }
+}

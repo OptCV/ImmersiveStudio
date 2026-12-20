@@ -60,6 +60,24 @@ An image registry entry omits `generator` and carries an `img-` ID followed by 3
 
 The optional brief field `aspect` defaults to portrait. Landscape uses 1920 × 1080, a 32/18/32/18 clockwise layout, left-aligned grouping of centered copy and a right-hand subject. Both arrangements retain a 71% baseline. For all four cues the light color comes from the palette. Intensities scale in proportion to the reference 0.55 bloom. Base channels scale by the new tint relative to the warm tint. See the [designer guide](DESIGNER.md) for the optional CLI-only image list and ID fields. The HTTP API accepts direct image uploads separately and never resolves a client-supplied brief path.
 
+### Flattened 1.0.0 example
+
+The M3 reader adds a separate schema in [flat.ts](../src/build/flat.ts). Existing layered documents are unchanged. Older layered readers cannot edit a flattened source. No migration is necessary. A 12-second normalized clip could have this campaign. Supply its actual local file and a matching cue document. Use the frame count measured after normalization.
+
+```json
+{
+  "format": "immersive-source", "version": "1.0.0", "kind": "flattened",
+  "id": "window-film", "revision": 1, "title": "Window film",
+  "canvas": { "width": 1080, "height": 1920, "colorSpace": "srgb" },
+  "fps": 30, "frameCount": 360, "loop": true, "markers": {},
+  "primaryVideo": "master", "fit": "contain", "lighting": "cues.json",
+  "assets": [{ "id": "master", "mediaType": "video/mp4",
+    "path": "originals/master.mp4", "credit": "In-house film" }]
+}
+```
+
+The alternative `fit` value is `crop`. A flattened source has no scene, template, palette or seed. It uses the standard lighting schema and cue timing rules. The import dialog generates an editable fade named `wash` covering the whole clip.
+
 ## Compiled playback v1
 
 A published directory contains exactly `manifest.json`, `video.mp4`, `lighting.rgb` and `poster.webp`. A separate proof directory holds the annotated contact sheet and any diagnostics. A player installation must not require campaign sources or FFmpeg for normal playback. Give each export its own package ID even if the same source revision is compiled with different lighting modes.
@@ -76,6 +94,8 @@ A published directory contains exactly `manifest.json`, `video.mp4`, `lighting.r
 Check the declared file set, lengths, hashes, playable media and frame/time correspondence before activation. Integrity checks detect damaged transfers. They do not establish publisher identity. Reject unknown major versions. Accept only understood compatible changes. Preserve the original if migration is needed and test a round trip on a copy. Keep device addresses, host paths, credentials, source-only artwork and executable code out of the export.
 
 A later `realtime` mode may carry bounded scene data, approved assets and an MP4 fallback. Reserve the concept only. The v1 player must reject unsupported modes rather than silently run the wrong experience.
+
+The exact reader is [manifest.ts](../src/core/manifest.ts). It requires zero `firstPts`, `bt709-limited-yuv420p` color, `frame-major-clockwise` order, a four-count `layout`, and `samplesPerFrame` equal to one. The ordered `files` array lists video, lighting and poster, each with `path`, `bytes` and lowercase hex `sha256`. Package IDs use `ad-` followed by 32 lowercase hexadecimal characters. Only the understood 1.0.0 schema is accepted.
 
 ## Installation profile
 

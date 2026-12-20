@@ -11,6 +11,9 @@ import {
   readJSON,
 } from "./store";
 import { maxUpload, prepareImage } from "./images";
+import { loadFlat } from "../build/flat";
+import { checkInput } from "../build/media";
+import { preflight, runContext } from "../build/tools";
 
 const local = z.string().regex(/^[a-z][a-z0-9-]{0,63}$/);
 const briefFile = briefSchema.extend({
@@ -95,9 +98,22 @@ if (import.meta.main) {
       );
       console.log(store.revisionPath(campaign.id));
     } else if (command === "validate") {
-      const { campaign } = await validateDirectory(path);
+      const kind = z
+        .object({ kind: z.string() })
+        .parse(readJSON(realpathSync(path), "campaign.json")).kind;
+      const { campaign } =
+        kind === "flattened"
+          ? loadFlat(realpathSync(path))
+          : await validateDirectory(path);
+      if (campaign.kind === "flattened")
+        await checkInput(
+          runContext(),
+          preflight(),
+          resolve(path, campaign.assets[0].path),
+        );
       console.log(
         "Valid",
+        campaign.kind,
         campaign.title,
         "·",
         campaign.canvas.width + " × " + campaign.canvas.height,

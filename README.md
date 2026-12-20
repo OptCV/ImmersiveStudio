@@ -4,7 +4,7 @@
 
 A creator prepares a layered ad in a browser. A local builder renders it and calculates the light for the wall around the monitor. The display runs the approved package offline. The editable layers stay available for new products, new campaigns and future interactive scenes.
 
-Milestone 2 adds local campaign editing, versioned saves and two fragrance variants. The original **AUREL · Golden Hour** opens read-only. The wall is a cinematic simulation and physical output is disabled. Portable export and package playback come later. See [STATUS.md](STATUS.md) for verification and next steps.
+The original **AUREL · Golden Hour** opens read-only. Make a copy to edit artwork, copy, timing and lighting. Studio supports local revisions and has a new export workflow under verification. The preview wall is a cinematic simulation. Physical output is disabled. Installed playback belongs to M4. See [STATUS.md](STATUS.md) for current verification.
 
 ## Run the studio
 
@@ -38,6 +38,24 @@ bun run create-ad ./examples/briefs/blue-hour.json
 ```
 
 The default private workspace is `workspace/projects/`. Back up the entire workspace separately from Git. To change it, set `$env:STUDIO_WORKSPACE` to an app-owned directory outside public files before starting Studio or running the CLI. Use one authoring service per workspace. Keep the same directory setting when reopening projects.
+
+## Export and inspect
+
+Editing and preview work without the media tools. Delivery needs local FFmpeg with libx264, ffprobe and the tested Edge build pinned in [capture.ts](src/build/capture.ts). Use trusted binaries only. Restart the terminal after installation or set `$env:FFMPEG_PATH` and `$env:FFPROBE_PATH` to full executable paths before launch. Studio also checks PATH, one WinGet Gyan full build and the project’s private `workspace/tools/` directory. Run `bun run doctor` to check discovery. A permission error requires a readable installation. Keep executable files out of campaigns.
+
+Run **Export** in Studio or use this PowerShell sequence for the bundled reference. The last output line of a successful build gives its new package directory. The guard prevents inspecting an earlier export after a failure.
+
+```powershell
+bun run doctor
+bun run test:media
+if ($LASTEXITCODE -ne 0) { throw "Check media tools and integration tests" }
+$build = bun run build-ad ./examples/aurel --lighting hybrid
+if ($LASTEXITCODE -ne 0) { throw "Export failed" }
+$build
+bun run inspect-ad $build[-1]
+```
+
+By default each result lives in `workspace/exports/ad-…/`. Transfer only the four files inside `package/`. Keep `proofs/approval.png` with the review record. A flattened upload also creates a private `source/` containing the unchanged MP4, campaign and cues. The builder accepts either kind of source directory. See [designer guide](docs/DESIGNER.md) and [test procedure](docs/TESTING.md). Verify the media checks before using a package.
 
 ## Resume in any later session
 

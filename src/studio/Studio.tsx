@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useEditor, type Editor } from "./useEditor";
 import { Library } from "./Library";
+import { Delivery } from "./Delivery";
 import { Campaign } from "./Campaign";
 import { EditFields } from "./EditFields";
 import { validateProject, type Project } from "../core/project";
@@ -209,6 +210,7 @@ function Workspace({
           Rev {String(campaign.revision).padStart(2, "0")}
         </small>
         <Library editor={editor} />
+        <Delivery editor={editor} />
         <div className="right">
           <Health />
           <span className="source">

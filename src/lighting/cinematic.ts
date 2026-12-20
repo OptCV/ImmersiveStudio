@@ -41,11 +41,12 @@ function spatial(cue: Cue, frame: number, t: number) {
     );
   return cue.effect === "bloom" ? smooth(Math.min(x, 1 - x) * 3.2) : 1;
 }
+export const linearChannel = Float64Array.from({ length: 256 }, (_, i) => {
+  const x = i / 255;
+  return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+});
 function linear(hex: string) {
-  return [1, 3, 5].map((i) => {
-    const x = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
-  });
+  return [1, 3, 5].map((i) => linearChannel[parseInt(hex.slice(i, i + 2), 16)]);
 }
 function srgb(x: number) {
   return Math.round(
@@ -64,6 +65,7 @@ export function cinematic(
   light: Lighting,
   markers: Record<string, number>,
   frame: number,
+  ambient?: Float64Array,
 ) {
   const base = linear(light.baseColor);
   const active = light.cues
@@ -76,7 +78,9 @@ export function cinematic(
   const samples = zones(light.layout);
   const rgb = new Uint8Array(samples.length * 3);
   samples.forEach(({ edge, t }, index) => {
-    const channels = base.slice();
+    const channels = ambient
+      ? Array.from(ambient.subarray(index * 3, index * 3 + 3))
+      : base.slice();
     for (const { cue, color, level } of active) {
       if (cue.target.edge !== "all" && cue.target.edge !== edge) continue;
       const weight = level * spatial(cue, frame, t);
