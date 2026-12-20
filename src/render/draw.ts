@@ -1,0 +1,206 @@
+import type { Operation } from "../core/evaluate";
+import type { Campaign, Element } from "../core/schema";
+import { glow, sheet, stops, type Pen } from "./paint";
+import { bottle } from "./bottle";
+import { stage } from "./stage";
+
+const W = 560,
+  H = 920;
+function geometry(
+  c: Pen,
+  el: Element,
+  { width, height }: Campaign["canvas"],
+  w: number,
+  h: number,
+) {
+  const [x, y] = el.position;
+  c.translate(x * width, y * height);
+  c.rotate((el.rotation * Math.PI) / 180);
+  const fit = el.kind === "asset" && el.fit === "cover" ? Math.max : Math.min;
+  const scale =
+    el.scale * fit((el.box[0] * width) / w, (el.box[1] * height) / h);
+  c.scale(scale, scale);
+  c.translate(-el.anchor[0] * w, -el.anchor[1] * h);
+  return scale;
+}
+function reflection(
+  c: Pen,
+  mask: HTMLCanvasElement,
+  progress: number,
+  color: string,
+) {
+  c.save();
+  c.translate(23 + progress * 505, 553);
+  c.rotate(0.156);
+  c.fillStyle = stops(c.createLinearGradient(-126, 0, 98, 0), [
+    color + "00",
+    color + "55",
+    "#fff0b89c",
+    "#ffffffe8",
+    color + "58",
+    color + "00",
+  ]);
+  c.fillRect(-126, -690, 224, 1220);
+  c.fillStyle = "#ffffee";
+  c.fillRect(3, -680, 5, 1200);
+  glow(c, 4, -70, 93, 215, "#fffbd6ff");
+  c.restore();
+  c.globalCompositeOperation = "destination-in";
+  c.drawImage(mask, 0, 0);
+  c.globalCompositeOperation = "source-over";
+}
+function trail(c: Pen, end: number, progress: number, color: string) {
+  c.save();
+  c.translate(485, 491);
+  const dx = 65 + (end - 550) * progress;
+  c.scale(dx / 340, 1);
+  glow(c, 333, 14, 205, 178, color + "c0");
+  for (let i = 0; i < 14; i++) {
+    const h = (i - 7) * 6;
+    c.beginPath();
+    c.moveTo(-44, 91 + h * 0.3);
+    c.bezierCurveTo(85, 82 + h, 166, -12 - h * 0.26, 350, 10 + h);
+    c.strokeStyle = stops(c.createLinearGradient(-44, 0, 340, 0), [
+      color + "00",
+      color + "8c",
+      "#fff2bb",
+      color,
+    ]);
+    c.lineWidth = i === 7 ? 7 : i % 2 ? 1 : 0.5;
+    c.shadowColor = color;
+    c.shadowBlur = i === 7 ? 18 : 3;
+    c.stroke();
+  }
+  c.shadowBlur = 0;
+  glow(c, 337, 11, 79, 35, "#fff9d9ff");
+  c.restore();
+}
+function text(
+  c: Pen,
+  el: Extract<Element, { kind: "text" }>,
+  color: string,
+  canvas: Campaign["canvas"],
+) {
+  const { width, height } = canvas;
+  const size = el.fontSize * height;
+  const wordmark = el.id === "wordmark",
+    small = el.id === "cta";
+  const spacing = size * (wordmark ? 0.29 : small ? 0.12 : 0.018);
+  c.font = small ? size + "px Arial" : "400 " + size + "px Newsreader";
+  c.letterSpacing = spacing + "px";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillStyle = color;
+  const available = Math.min(0.84, el.box[0]) * width;
+  const measured = c.measureText(el.content).width;
+  const w = Math.min(available, measured);
+  c.translate(el.position[0] * width, el.position[1] * height);
+  c.rotate((el.rotation * Math.PI) / 180);
+  c.scale(el.scale, el.scale);
+  c.fillText(
+    el.content,
+    (0.5 - el.anchor[0]) * w + spacing / 2,
+    (0.5 - el.anchor[1]) * size + (small ? 0 : size * 0.085),
+    available,
+  );
+  return (
+    measured * el.scale > available ||
+    el.position[0] * width - el.anchor[0] * w * el.scale < 0.07 * width ||
+    el.position[0] * width + (1 - el.anchor[0]) * w * el.scale > 0.93 * width
+  );
+}
+
+// Per-renderer caches are limited to the current palette, stage and two silhouettes.
+export function createRenderer() {
+  const cache = new Map<string, HTMLCanvasElement>();
+  let key = "";
+  const shiny = sheet(W, H);
+  return function draw(c: Pen, campaign: Campaign, operations: Operation[]) {
+    const { canvas, palette } = campaign;
+    const next = JSON.stringify(palette);
+    if (key !== next) {
+      cache.clear();
+      key = next;
+    }
+    function product(shape: string) {
+      if (!cache.has(shape)) {
+        const image = sheet(W, H);
+        bottle(image, palette, shape === "round");
+        cache.set(shape, image.canvas);
+      }
+      return cache.get(shape)!;
+    }
+    const warnings: string[] = [];
+    c.save();
+    c.clearRect(0, 0, c.canvas.width, c.canvas.height);
+    c.scale(c.canvas.width / canvas.width, c.canvas.height / canvas.height);
+    for (const {
+      element: el,
+      asset,
+      opacity,
+      progress,
+      color,
+      subject,
+      particles,
+    } of operations) {
+      if (opacity <= 0) continue;
+      c.save();
+      c.globalAlpha = opacity;
+      if (asset?.generator === "stoneStage") {
+        const x = Math.ceil(1080 * asset.overscan),
+          y = Math.ceil(1920 * asset.overscan);
+        const id = "stage" + x + "," + y;
+        if (!cache.has(id)) {
+          const bg = sheet(1080 + 2 * x, 1920 + 2 * y);
+          bg.translate(x, y);
+          stage(bg, palette);
+          cache.set(id, bg.canvas);
+        }
+        geometry(c, el, canvas, 1080, 1920);
+        c.drawImage(cache.get(id)!, -x, -y);
+      } else if (asset?.generator === "perfumeBottle") {
+        geometry(c, el, canvas, W, H);
+        c.drawImage(product(asset.shape), 0, 0);
+      } else if (particles) {
+        geometry(c, el, canvas, canvas.width, canvas.height);
+        for (const p of particles) {
+          const x = p.x * canvas.width,
+            y = p.y * canvas.height,
+            r = (p.radius * canvas.height) / 1920;
+          c.globalAlpha = p.alpha * opacity;
+          glow(c, x, y, r * 3.8, r * 3.8, palette.light + "db");
+          c.fillStyle = palette.type;
+          c.beginPath();
+          c.arc(x, y, r * 0.8, 0, Math.PI * 2);
+          c.fill();
+        }
+      } else if (el.kind === "text" && color) {
+        if (text(c, el, color, canvas))
+          warnings.push(el.id + " exceeds safe margins");
+      } else if (subject) {
+        const scale = geometry(c, subject.element, canvas, W, H);
+        if (el.kind === "shadow") {
+          glow(c, 280, 915, 489, 66, "#100711fb");
+          glow(c, 286, 916, 377, 34, "#100711ff");
+        } else if (el.kind === "glint" && color) {
+          shiny.clearRect(0, 0, W, H);
+          reflection(shiny, product(subject.asset.shape), progress, color);
+          c.globalCompositeOperation = "screen";
+          c.drawImage(shiny.canvas, 0, 0);
+        } else if (el.kind === "trail" && color) {
+          c.globalCompositeOperation = "screen";
+          trail(
+            c,
+            subject.element.anchor[0] * W +
+              ((1 - subject.element.position[0]) * canvas.width) / scale,
+            progress,
+            color,
+          );
+        }
+      }
+      c.restore();
+    }
+    c.restore();
+    return warnings;
+  };
+}

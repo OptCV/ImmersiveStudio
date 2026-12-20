@@ -1,0 +1,71 @@
+# Immersive Studio
+
+**Velazquez Dev · Web application for producing illuminated digital signage**
+
+A creator prepares a layered ad in a browser. A local builder renders it and calculates the light for the wall around the monitor. The display runs the approved package offline. The editable layers stay available for new products, new campaigns and future interactive scenes.
+
+Milestone 1 delivers a read-only source preview of **AUREL · Golden Hour**. The wall is a cinematic simulation. Campaign saving, portable export and offline package playback come later. Physical output is disabled. See [STATUS.md](STATUS.md) for evidence and next steps.
+
+## Run the studio
+
+Use the directory containing `package.json`. Target Windows 11, PowerShell 7, Bun 1.4, Node 24 for development tools and a current Chromium browser. The first install needs registry access or a populated Bun cache. The demo works locally after setup. FFmpeg, ffprobe, cloud accounts and LED hardware are unnecessary.
+
+```powershell
+bun install
+bun run doctor
+bun run demo
+```
+
+Open [Studio](http://127.0.0.1:5173/) in the browser. To stop, type `q` in the launch terminal and press Enter. The demo builds the client and serves the bundle with the local Hono API. For development, `bun run dev` serves the same address using Vite and a loopback API proxy. Run one at a time. If a port conflict occurs, close the previous studio session before restarting. If the health indicator reports a connection failure, check [local health](http://127.0.0.1:5173/api/health) and use **Retry**.
+
+### First preview
+
+1. Start at frame 180, six seconds into a 360-frame loop. Click the eye beside **Environmental Lighting**. The right-wall glow disappears and the trail stays on screen. Restore it and try **Zones** or **Clean**.
+2. Enter 120 in **Frame** and press Enter. Hide **Subject** to inspect the stage. Use **S** to solo any role, expand a role to inspect its elements and use **Reset layers** to restore visibility.
+3. In **Linked marker**, click **Set 195** or enter a whole frame from 151 through 299, between the neighboring reflection keys. The preview seeks to the new peak. Reset the marker to 180. Inspect the offer at frame 255.
+4. With the artwork focused, Space plays or pauses, arrows step while paused and Home returns to zero. Inputs and buttons retain native keyboard behavior. Escape closes expanded preview or a narrow panel. Time reads minutes, seconds and frames. **Reset preview** restores the reference view. Refresh discards all experiments.
+
+## Resume in any later session
+
+Keep the source, assets, documentation and state file together in version control. Open the latest copy in the next session. Give it this instruction even if chat history is gone.
+
+```text
+Read AGENTS.md and STATUS.md. Reconcile them with the current repository and resume the first unfinished eligible task. Finish the active milestone, test it and leave a usable handoff. Preserve existing work. Report what changed, what passed and anything still unverified.
+```
+
+To work for longer, replace “Finish the active milestone” with “Continue through M5's software tasks, verifying and updating the handoff after each milestone”. To narrow scope, name a task such as `T04`. A new session still needs to be started by you or your chosen runner. These files carry context between runs.
+
+## When a session is interrupted
+
+```text
+Inspect the working tree and STATUS.md. Recover any partial work before adding features. Reproduce the last result or failure, finish the smallest incomplete task and run its acceptance checks. Reconcile the status, then continue the current milestone. Do not discard changes or scaffold over the project.
+```
+
+## Where things live
+
+| Question | Read |
+| --- | --- |
+| What should the AI build? | [Master prompt](MASTER_PROMPT.md) |
+| How should each session work? | [Agent instructions](AGENTS.md) |
+| What works now and what comes next? | [Current state](STATUS.md) and [task sequence](docs/ROADMAP.md) |
+| What will a designer see? | [Product and editor](docs/PRODUCT.md) and [sample campaign](docs/AUREL.md) |
+| Where does code belong? | [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/DECISIONS.md) |
+| What does the data mean? | [Ad format](docs/AD_FORMAT.md) and [lighting](docs/LIGHTING.md) |
+| What counts as a passing result? | [Tests and installation checks](docs/TESTING.md) |
+
+## Included reference data
+
+The [AUREL project](examples/aurel/campaign.json), [scene](examples/aurel/scene.json) and [cues](examples/aurel/cues.json) supply the reference. Original artwork is generated locally in `src/render`. Newsreader ships through Fontsource under the [SIL Open Font License](public/newsreader-license.txt). The [warm](examples/briefs/golden-hour.json) and [cool](examples/briefs/blue-hour.json) briefs are for T05. Both [100-zone](examples/profiles/virtual-100.json) and [reversed 200-LED](examples/profiles/reversed-200.json) profiles are simulation fixtures for T09.
+
+## Verification
+
+Stop any running preview first. `check` runs strict TypeScript, Bun tests and the Vite production build. Run `bun run build` for the client bundle alone. The separate Playwright suite starts and closes the built demo, exercises the real UI and writes screenshots and a labeled contact sheet under ignored `proofs/`.
+
+```powershell
+bun run check
+bun run test:browser
+```
+
+The browser tests use installed Edge on Windows. For the Playwright-managed Chromium browser, run `bunx playwright install chromium` during setup and set `$env:STUDIO_BROWSER = 'chromium'` before testing. Normal preview requires no automation setup.
+
+Keep private campaigns, generated exports, local controller settings and secrets out of version control. Keep the reference project, tests, lockfile and handoff in it.

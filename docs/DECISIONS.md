@@ -1,0 +1,27 @@
+# Decision log
+
+These starting decisions implement the web-first brief. They are design choices, not results of a hardware benchmark. Keep previous entries when a decision changes. Add an ID and mark the old entry superseded.
+
+| ID | Decision | Reason and cost | Reconsider when |
+| --- | --- | --- | --- |
+| D01 | Build browser views with a local Bun and Hono service. | Designers can work in a familiar browser. Local file storage, media tools and optional network output require a running local process. | A deployment requires a managed desktop shell, or distribution moves online. |
+| D02 | Share one pure TypeScript evaluator and one Canvas 2D renderer. | Preview and export use the same scene. Exact capture needs a controlled browser and fonts. | Profiling shows a real rendering bottleneck or a campaign requires 3D. |
+| D03 | Keep six creative roles independent of draw order. | Shadows, masks and cues can be reused. The editor must model dependencies explicitly. | A new role has behavior the existing model cannot express. |
+| D04 | Keep editable campaign, compiled output and device configuration separate. | A master can be reworked. The small playback package needs no design assets. A live experience needs a separate future variant. | A live scene has verified recovery and resource limits on the target computer. |
+| D05 | Compile logical RGB samples offline and map at the venue. | Reuse one approved package across installations. A new edit requires rebuilding its affected tracks. | Viewer-driven scenes require live sampling. |
+| D06 | Default to simulation. Use a local DDP bridge for the first physical adapter. | The same service can enforce output limits and keep the controller address out of project data. Direct browser WebSocket output remains an optional experiment. | Measured transport behavior or deployment constraints favor a different adapter. |
+| D07 | Keep one repository, one local workspace and one lockfile. | Simple setup for one operator. Revision checks handle stale tabs, without collaborative editing. | Multiple users must coordinate live changes. |
+| D08 | Ship an original, silent, 12-second portrait demonstration first. | A visible result exposes timing and layering problems early. Audio and additional display formats need their own proof. | The demonstration succeeds and a customer requests more formats. |
+| D09 | Run Vite 8.4 and Hono 4.13 under one Bun 1.4 process. Dev proxies to an ephemeral loopback port. Demo serves a fresh build and API together. | One URL and shutdown owner. Demo pays a small build cost. The browser runner uses the same start and stop functions after automatic subprocess cleanup failed on Windows. | Production package playback needs its own installed service. |
+| D10 | Use local Newsreader 5.3 via Fontsource and request a consistent readback path for Canvas 2D. | Edge changed raster paths during repeated pixel reads. The software-friendly context keeps inspection repeatable at the cost of potential GPU acceleration. Browser tests compare exact RGBA. | Profile full-size T06 capture with its pinned browser. |
+
+## New entry template
+
+- ID, date, status and superseded ID if applicable
+- Problem observed and relevant user direction
+- Decision, alternatives considered and cost
+- Affected files, data migration or rollback
+- Tests or measurements supporting the change
+- Condition for revisiting it
+
+Prefer a short entry for an important change. Routine implementation notes belong in the handoff.
